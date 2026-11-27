@@ -1,38 +1,84 @@
 # SpamScan
 
-Projeto acadêmico de Programação Orientada a Objetos em Python para analisar mensagens de e-mail, SMS e comentários. Filtros pontuados e um classificador Naive Bayes devem indicar se uma mensagem parece legítima, suspeita ou spam, mostrando os motivos da análise.
+Projeto de Programação Orientada a Objetos em Python para analisar mensagens de e-mail, SMS e comentários. Cada filtro procura um sinal de risco e atribui uma pontuação com uma justificativa. O analisador reúne as pontuações e produz um veredito: legítima, suspeita ou spam. O projeto também prevê análise de várias mensagens, estatísticas e persistência dos dados.
+
+## Equipe e divisão de tarefas
+
+| Integrante | Responsabilidade | Principais entregas |
+|---|---|---|
+| Natan Rodrigues Cotinguiba Araújo | Filtros e IA | `src/dominio/filtro.py`, `src/servicos/filtro_bayes.py`, `data/treino.csv` e testes dos filtros/IA |
+| Miguel Cruzeiro Pinheiro | Coordenação, análise e threads | `Pontuacao`, `Veredito`, `Classificacao`, `Analisador` e `Cronometro`; integração e coordenação |
+| Lorenzo Castro Sales | Mensagens, exceções e UML | `src/excecoes.py`, `Serializavel`, `Mensagem` e subclasses, `CaixaDeEntrada` e diagramas UML |
+| Gustavo Alves de Oliveira | Persistência, estatísticas e interface | `RepositorioJSON`, `Estatisticas`, `RegistroDeAnalise`, `Menu`, `main.py`, exemplos e atualização deste README |
+
+Todos os integrantes devem contribuir com código, commits e testes, e conseguir explicar a própria parte na arguição individual.
 
 ## Estado atual
 
-O repositório está em desenvolvimento. Até o momento, foi implementada a parte do Natan:
+Os filtros, o classificador Naive Bayes, os dados de treinamento e os cinco casos de teste disponíveis estão prontos. O repositório está na etapa de integração da equipe; a interface principal será executada pelo `main.py` quando esse arquivo e os módulos compartilhados estiverem no projeto.
 
-- `src/dominio/filtro.py`: classe abstrata `Filtro`, base `FiltroPorPadrao` e filtros de palavras-chave, links suspeitos, excesso de maiúsculas e remetente bloqueado.
-- `src/servicos/filtro_bayes.py`: treinamento do Naive Bayes, leitura do CSV, estimativa de probabilidade, pontuação e explicação.
-- `data/treino.csv`: exemplos em português rotulados como `spam` ou `legitima`.
+## Requisitos
 
-As classes `Mensagem`, `Pontuacao` e as exceções do projeto ainda dependem da integração com as outras partes da equipe. Por isso, a aplicação completa e os testes integrados ainda não estão disponíveis.
+- Python 3.10 ou superior.
+- A implementação usa a biblioteca padrão do Python, sem frameworks de Machine Learning.
+- A aplicação final deverá iniciar por um único comando, planejado como `python main.py`, e apresentar um menu de terminal.
 
-## Estrutura prevista
+## Como executar
+
+Quando o menu principal estiver integrado, inicie a aplicação na raiz do repositório com:
+
+```bash
+python main.py
+```
+
+Enquanto a integração não termina, os testes que já estão disponíveis podem ser executados com:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Os cinco casos cobrem os filtros de regra, validação do peso, treinamento do Naive Bayes com o CSV e tentativa de uso do modelo sem treinamento. A entrega parcial da Semana 3 exige pelo menos seis testes da equipe passando; a especificação final exige no mínimo doze, incluindo casos de exceção e concorrência determinística.
+
+## Exemplo previsto de uso
+
+O menu final deverá permitir listar mensagens, analisar uma mensagem ou uma caixa inteira, consultar estatísticas, salvar dados e sair. Uma análise apresentará o resultado e os motivos, por exemplo:
 
 ```text
-src/dominio/       mensagens, filtros, pontuações e vereditos
+Classificação: SPAM
+Pontuação total: 7.2
+Motivos:
+- Palavras-chave: termos encontrados: ganhe, prêmio
+- Naive Bayes: probabilidade estimada de spam: 91%
+```
+
+O exemplo é ilustrativo; o menu ainda não foi integrado.
+
+## Estrutura do repositório
+
+```text
+src/dominio/       entidades, filtros, pontuações e vereditos
 src/servicos/      análise, Naive Bayes, estatísticas e registro
-src/persistencia/  persistência JSON
-data/              dados de treino e exemplos
+src/persistencia/  leitura e gravação de dados JSON
+data/              treino do Naive Bayes e mensagens de exemplo
 tests/             testes automatizados
 ```
 
-## Parte do Natan
+## Mapa dos conceitos da disciplina
 
-`Filtro.avaliar(mensagem)` é o método comum que chama `calcular()` e `motivo()` da classe concreta e monta uma `Pontuacao`. As regras são filtros explícitos escritos em Python. O Naive Bayes aprende frequências de palavras do CSV e estima a probabilidade de spam; não usa LLM nem serviço externo.
+| Conteúdo | Aplicação no projeto | Situação |
+|---|---|---|
+| Classes e objetos | `Filtro`, `FiltroPorPadrao`, filtros concretos e `FiltroNaiveBayes` | Pronto |
+| Encapsulamento e `@property` | `_nome` e `_peso` em `Filtro`, acessados por propriedades | Implementado |
+| Herança e `super()` | `Filtro → FiltroPorPadrao → FiltroPalavrasChave/FiltroLinksSuspeitos`; filtros diretos de `Filtro` | Implementado |
+| Abstração | `Filtro` usa `ABC` e exige `calcular()` e `motivo()` abstratos | Implementado |
+| Polimorfismo e sobrescrita | Cada filtro implementa seu próprio cálculo e motivo; `avaliar()` mantém o contrato comum | Implementado |
+| Exceções próprias | `ErroSpamScan`, `ErroValidacao`, `ErroFiltro` e `ErroPersistencia` | Pendente de integração |
+| Métodos especiais | `__str__`, `__repr__`, `__eq__`, `__lt__`, `__len__` | Pendente nas classes de domínio |
+| Interface `Serializavel` | Mensagens, pontuações e vereditos | Pendente |
+| Gerenciadores de contexto | `RegistroDeAnalise`, `Cronometro` e `with open(...)` na persistência | Pendente |
+| Threads e sincronização | `Analisador.analisar_lote()` e `Lock` em estatísticas/registro | Pendente |
+| Persistência | `RepositorioJSON` para mensagens e vereditos | Pendente |
+| Testes | `tests/test_natan_filtros.py` e testes das demais áreas | 5 casos disponíveis; suíte completa da equipe em integração |
+| Componente de IA | Naive Bayes multinomial com suavização de Laplace, treinado por `data/treino.csv` | Pronto; integração ao fluxo principal pendente |
 
-O classificador transforma a probabilidade em pontos considerando 50% como neutro: probabilidade de 50% gera zero pontos; 75% gera metade do peso; 100% gera o peso máximo. Essa escolha evita adicionar risco quando o modelo está indeciso.
-
-## Próximas etapas da equipe
-
-1. Integrar as classes de mensagem, pontuação e exceções.
-2. Escrever testes para filtros e Naive Bayes e executar a suíte da equipe.
-3. Completar analisador, persistência, estatísticas, menu e dados de demonstração.
-4. Atualizar este README com o comando de execução e os resultados dos testes quando a aplicação estiver integrada.
-
-O projeto usa apenas a biblioteca padrão do Python e tem como alvo Python 3.10 ou superior.
+O arquivo `data/treino.csv` contém 40 exemplos em português, com 20 exemplos de cada classe. Como o conjunto é pequeno e didático, o classificador é uma demonstração acadêmica e não deve ser tratado como um filtro antispam de produção.
