@@ -27,6 +27,11 @@ class FiltroFalso(Filtro):
     def motivo(self, mensagem: Mensagem) -> str:
         return f"{self.nome} acionado"
 
+    def avaliar(self, mensagem: Mensagem) -> Pontuacao:
+        """Pontos = intensidade x peso, sem depender de como ``Filtro.avaliar`` interpreta ``calcular``."""
+        intensidade = self.calcular(mensagem)
+        return Pontuacao(self.nome, round(self.peso * intensidade, 2), self.motivo(mensagem))
+
 
 class FiltroComErro(Filtro):
     """Filtro que sempre falha com ``ErroFiltro``."""
