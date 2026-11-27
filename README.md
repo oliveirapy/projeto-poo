@@ -7,9 +7,9 @@ Projeto de Programação Orientada a Objetos em Python para analisar mensagens d
 | Integrante | Responsabilidade | Principais entregas |
 |---|---|---|
 | Natan Rodrigues Cotinguiba Araújo | Filtros e IA | `src/dominio/filtro.py`, `src/servicos/filtro_bayes.py`, `data/treino.csv` e testes dos filtros/IA |
-| Miguel Cruzeiro Pinheiro | Coordenação, análise e threads | `Pontuacao`, `Veredito`, `Classificacao`, `Analisador` e `Cronometro`; integração e coordenação |
+| Gustavo Alves de Oliveira | Coordenação, análise e threads | `Pontuacao`, `Veredito`, `Classificacao`, `Analisador` e `Cronometro`; integração e coordenação |
 | Lorenzo Castro Sales | Mensagens, exceções e UML | `src/excecoes.py`, `Serializavel`, `Mensagem` e subclasses, `CaixaDeEntrada` e diagramas UML |
-| Gustavo Alves de Oliveira | Persistência, estatísticas e interface | `RepositorioJSON`, `Estatisticas`, `RegistroDeAnalise`, `Menu`, `main.py`, exemplos e atualização deste README |
+| Miguel Cruzeiro Pinheiro | Persistência, estatísticas e interface | `RepositorioJSON`, `Estatisticas`, `RegistroDeAnalise`, `Menu`, `main.py`, exemplos e atualização deste README |
 
 Todos os integrantes devem contribuir com código, commits e testes, e conseguir explicar a própria parte na arguição individual.
 
