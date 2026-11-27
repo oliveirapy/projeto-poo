@@ -1,125 +1,89 @@
-"""Hierarquia de mensagens: ``Mensagem`` (abstrata) -> ``Email``, ``SMS``, ``Comentario``."""
+"""Mensagens analisáveis pelo SpamScan: base abstrata e canais concretos."""
+
 from __future__ import annotations
 
-import re
-import threading
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
-from typing import Any, Iterable
+import re
+from typing import Any
+from uuid import uuid4
 
 from src.dominio.serializavel import Serializavel
 from src.excecoes import ErroValidacao
-from src.utilitarios import exigir_bool, exigir_inteiro, exigir_texto
-
-_RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_RE_TELEFONE = re.compile(r"^\+?\d[\d\s\-()]{3,19}$")
 
 
 class Canal(Enum):
-    """Canal por onde a mensagem chegou."""
+    """Canais pelos quais uma mensagem pode chegar."""
 
-    EMAIL = "e-mail"
-    SMS = "SMS"
-    COMENTARIO = "comentário"
-
-    def __str__(self) -> str:
-        return self.value
+    EMAIL = "email"
+    SMS = "sms"
+    COMENTARIO = "comentario"
 
 
-class Mensagem(Serializavel):
-    """Mensagem recebida em algum canal. Classe abstrata (módulo ``abc``).
+def _texto_obrigatorio(valor: Any, campo: str, *, limpar: bool = True) -> str:
+    """Valida que o valor é uma string não vazia (ignorando espaços)."""
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroValidacao(f"O campo '{campo}' precisa ser um texto não vazio.")
+    return valor.strip() if limpar else valor
 
-    Métodos abstratos (cada canal decide): ``canal`` e ``texto_analisavel``.
-    Método concreto herdado por todos: ``total_palavras``.
 
-    Encapsulamento: atributos protegidos; conteúdo, remetente e data de recebimento
-    são somente leitura (uma mensagem recebida não é reescrita) e apenas o estado
-    ``lida`` possui setter, com validação.
+def _obrigatorio(dados: dict[str, Any], chave: str) -> Any:
+    """Lê uma chave obrigatória do dicionário, convertendo KeyError em ErroValidacao."""
+    try:
+        return dados[chave]
+    except KeyError as erro:
+        raise ErroValidacao(f"Campo obrigatório ausente: '{chave}'.") from erro
+
+
+class Mensagem(Serializavel, ABC):
+    """Classe abstrata base de qualquer mensagem recebida (e-mail, SMS, comentário).
+
+    Os atributos são privados e expostos somente para leitura por @property.
+    Subclasses precisam implementar canal() e texto_analisavel().
     """
 
-    # Atributos de classe -----------------------------------------------------
-    _ultimo_id: int = 0                      # maior id já usado
-    _total_criadas: int = 0                  # quantas mensagens já foram criadas
-    _trava_id = threading.Lock()             # protege os contadores contra threads
-    _subclasses: dict[str, type["Mensagem"]] = {}   # registro usado por de_dict
-    _CAMPOS_BASE = frozenset({"tipo", "id", "remetente", "conteudo", "recebida_em", "lida"})
-
-    def __init_subclass__(cls, **kwargs: Any) -> None:
-        """Registra cada subclasse pelo nome, para reconstruí-la em ``de_dict``."""
-        super().__init_subclass__(**kwargs)
-        Mensagem._subclasses[cls.__name__] = cls
+    _total_criadas = 0  # contador de classe: quantas mensagens foram criadas
 
     def __init__(
         self,
         remetente: str,
         conteudo: str,
-        *,
         recebida_em: datetime | None = None,
-        id_: int | None = None,
+        id_: str | None = None,
     ) -> None:
-        # Valida tudo antes de reservar o id, para não "gastar" ids em objetos inválidos.
-        self._remetente = self._validar_remetente(remetente)
-        self._conteudo = exigir_texto(conteudo, "conteúdo")
+        """Valida e guarda os dados comuns a todas as mensagens."""
+        remetente = _texto_obrigatorio(remetente, "remetente")
+        conteudo = _texto_obrigatorio(conteudo, "conteudo", limpar=False)
         if recebida_em is None:
             recebida_em = datetime.now()
-        if not isinstance(recebida_em, datetime):
-            raise ErroValidacao("recebida_em deve ser datetime")
+        elif not isinstance(recebida_em, datetime):
+            raise ErroValidacao("O campo 'recebida_em' precisa ser um datetime.")
+        if id_ is None:
+            id_ = f"msg-{uuid4().hex[:8]}"
+        else:
+            id_ = _texto_obrigatorio(id_, "id")
+
+        self._id = id_
+        self._remetente = remetente
+        self._conteudo = conteudo
         self._recebida_em = recebida_em
-        self._lida = False
-        self._id = Mensagem._reservar_id(id_)
+        Mensagem._total_criadas += 1
 
-    # Identificadores e contadores ------------------------------------------------
-    @classmethod
-    def _reservar_id(cls, id_: int | None) -> int:
-        """Gera um id novo ou aceita um id existente (ex.: ao carregar de arquivo)."""
-        with Mensagem._trava_id:
-            if id_ is None:
-                novo = Mensagem._ultimo_id + 1
-            else:
-                novo = exigir_inteiro(id_, "id", minimo=1)
-            Mensagem._ultimo_id = max(Mensagem._ultimo_id, novo)
-            Mensagem._total_criadas += 1
-            return novo
-
-    @classmethod
-    def total_criadas(cls) -> int:
-        """Quantas mensagens foram criadas desde o início do programa."""
-        return Mensagem._total_criadas
-
-    @classmethod
-    def _validar_remetente(cls, valor: str) -> str:
-        """Validação do remetente; as subclasses a sobrescrevem conforme o canal."""
-        return exigir_texto(valor, "remetente")
-
-    # Métodos abstratos (polimorfismo) ------------------------------------------
-    @abstractmethod
-    def canal(self) -> Canal:
-        """Canal por onde a mensagem chegou."""
-
-    @abstractmethod
-    def texto_analisavel(self) -> str:
-        """Texto completo que os filtros devem examinar."""
-
-    # Método concreto -------------------------------------------------------------
-    def total_palavras(self) -> int:
-        """Quantidade de palavras do texto analisável (igual para todos os canais)."""
-        return len(self.texto_analisavel().split())
-
-    # Propriedades (encapsulamento) -----------------------------------------------
+    # ---- propriedades (somente leitura) ----
     @property
-    def id(self) -> int:
-        """Identificador único e imutável."""
+    def id(self) -> str:
+        """Identificador único da mensagem."""
         return self._id
 
     @property
     def remetente(self) -> str:
-        """Quem enviou (endereço, telefone ou nome de usuário)."""
+        """Quem enviou a mensagem (e-mail, número, nome de usuário...)."""
         return self._remetente
 
     @property
     def conteudo(self) -> str:
-        """Corpo da mensagem (somente leitura)."""
+        """Texto principal da mensagem."""
         return self._conteudo
 
     @property
@@ -127,105 +91,114 @@ class Mensagem(Serializavel):
         """Momento em que a mensagem foi recebida."""
         return self._recebida_em
 
-    @property
-    def lida(self) -> bool:
-        """Se a mensagem já foi lida."""
-        return self._lida
+    @classmethod
+    def total_criadas(cls) -> int:
+        """Quantas mensagens já foram criadas desde o início do programa."""
+        return Mensagem._total_criadas
 
-    @lida.setter
-    def lida(self, valor: bool) -> None:
-        self._lida = exigir_bool(valor, "lida")
+    # ---- contrato polimórfico ----
+    @abstractmethod
+    def canal(self) -> Canal:
+        """Canal de origem da mensagem."""
 
-    # Métodos especiais -----------------------------------------------------------
-    def _resumo(self, limite: int = 40) -> str:
-        texto = " ".join(self._conteudo.split())
-        return texto if len(texto) <= limite else texto[: limite - 3] + "..."
+    @abstractmethod
+    def texto_analisavel(self) -> str:
+        """Texto completo que os filtros devem examinar."""
 
+    def total_palavras(self) -> int:
+        """Conta as palavras do texto analisável (método concreto herdado)."""
+        return len(self.texto_analisavel().split())
+
+    # ---- métodos especiais ----
     def __str__(self) -> str:
-        return f"[{self.canal()}] #{self._id} de {self._remetente}: {self._resumo()}"
+        resumo = " ".join(self._conteudo.split())
+        if len(resumo) > 60:
+            resumo = resumo[:57] + "..."
+        return f"[{self.canal().value}] {self._remetente}: {resumo}"
 
     def __repr__(self) -> str:
         return (
-            f"{type(self).__name__}(id={self._id}, remetente={self._remetente!r}, "
-            f"conteudo={self._resumo(30)!r})"
+            f"{type(self).__name__}(id={self._id!r}, remetente={self._remetente!r}, "
+            f"conteudo={self._conteudo[:30]!r})"
         )
 
     def __eq__(self, outro: object) -> bool:
+        """Duas mensagens são iguais se têm o mesmo tipo e todos os mesmos dados."""
         if not isinstance(outro, Mensagem):
             return NotImplemented
-        return self._id == outro._id
+        return type(self) is type(outro) and self.para_dict() == outro.para_dict()
 
     def __hash__(self) -> int:
-        return hash(self._id)
+        return hash((type(self), self._id))
 
     def __len__(self) -> int:
-        """Tamanho do conteúdo, em caracteres."""
+        """Tamanho do conteúdo em caracteres."""
         return len(self._conteudo)
 
-    def __lt__(self, outro: "Mensagem") -> bool:
-        """Ordenação cronológica (desempata pelo id)."""
-        if not isinstance(outro, Mensagem):
-            return NotImplemented
-        return (self._recebida_em, self._id) < (outro._recebida_em, outro._id)
-
-    # Interface Serializavel --------------------------------------------------------
+    # ---- Serializavel ----
     def para_dict(self) -> dict[str, Any]:
+        """Dicionário com os campos comuns; as subclasses acrescentam os seus."""
         return {
-            "tipo": type(self).__name__,
+            "canal": self.canal().value,
             "id": self._id,
             "remetente": self._remetente,
             "conteudo": self._conteudo,
             "recebida_em": self._recebida_em.isoformat(),
-            "lida": self._lida,
         }
 
     @classmethod
     def de_dict(cls, dados: dict[str, Any]) -> "Mensagem":
-        """Fábrica polimórfica: o campo ``tipo`` decide qual subclasse construir."""
+        """Na base abstrata, escolhe a subclasse pelo campo 'canal'.
+
+        As subclasses sobrescrevem este método para construir a si mesmas.
+        """
         if not isinstance(dados, dict):
-            raise ErroValidacao("dados da mensagem devem ser um dicionário")
-        tipo = dados.get("tipo")
-        alvo = Mensagem._subclasses.get(tipo) if isinstance(tipo, str) else None
-        if alvo is None or not issubclass(alvo, cls):
-            raise ErroValidacao(f"tipo de mensagem inválido para {cls.__name__}: {tipo!r}")
+            raise ErroValidacao("Os dados da mensagem precisam ser um dicionário.")
         try:
-            extras = {k: v for k, v in dados.items() if k not in Mensagem._CAMPOS_BASE}
-            mensagem = alvo(
-                dados["remetente"],
-                dados["conteudo"],
-                recebida_em=datetime.fromisoformat(dados["recebida_em"]),
-                id_=dados["id"],
-                **extras,
-            )
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ErroValidacao(f"dados incompletos ou mal formados para {tipo}: {exc!r}") from exc
-        mensagem.lida = bool(dados.get("lida", False))
-        return mensagem
+            canal = Canal(_obrigatorio(dados, "canal"))
+        except ValueError as erro:
+            raise ErroValidacao(f"Canal desconhecido: {dados['canal']!r}.") from erro
+        return _CLASSE_DO_CANAL[canal].de_dict(dados)
+
+    @staticmethod
+    def _campos_comuns(dados: dict[str, Any]) -> dict[str, Any]:
+        """Extrai e converte os campos comuns de um dicionário."""
+        if not isinstance(dados, dict):
+            raise ErroValidacao("Os dados da mensagem precisam ser um dicionário.")
+        recebida_em = dados.get("recebida_em")
+        if recebida_em is not None:
+            try:
+                recebida_em = datetime.fromisoformat(recebida_em)
+            except (TypeError, ValueError) as erro:
+                raise ErroValidacao("Data 'recebida_em' inválida.") from erro
+        return {
+            "remetente": _obrigatorio(dados, "remetente"),
+            "conteudo": _obrigatorio(dados, "conteudo"),
+            "recebida_em": recebida_em,
+            "id_": dados.get("id"),
+        }
 
 
 class Email(Mensagem):
-    """E-mail: possui assunto e anexos e exige endereço de remetente válido."""
+    """Mensagem de e-mail, com assunto e anexos."""
 
     def __init__(
         self,
         remetente: str,
         conteudo: str,
-        *,
         assunto: str = "",
-        anexos: Iterable[str] = (),
+        anexos: list[str] | None = None,
         recebida_em: datetime | None = None,
-        id_: int | None = None,
+        id_: str | None = None,
     ) -> None:
-        self._assunto = exigir_texto(assunto, "assunto", permitir_vazio=True)
-        self._anexos = tuple(exigir_texto(a, "nome de anexo") for a in anexos)
-        super().__init__(remetente, conteudo, recebida_em=recebida_em, id_=id_)
-
-    @classmethod
-    def _validar_remetente(cls, valor: str) -> str:
-        endereco = super()._validar_remetente(valor)
-        if not _RE_EMAIL.match(endereco):
-            raise ErroValidacao(f"endereço de e-mail inválido: {endereco!r}")
-        return endereco
+        if not isinstance(assunto, str):
+            raise ErroValidacao("O assunto precisa ser um texto.")
+        anexos = list(anexos) if anexos is not None else []
+        if any(not isinstance(a, str) or not a.strip() for a in anexos):
+            raise ErroValidacao("Cada anexo precisa ser um nome de arquivo não vazio.")
+        super().__init__(remetente, conteudo, recebida_em, id_)
+        self._assunto = assunto.strip()
+        self._anexos = tuple(a.strip() for a in anexos)
 
     @property
     def assunto(self) -> str:
@@ -241,10 +214,10 @@ class Email(Mensagem):
         return Canal.EMAIL
 
     def texto_analisavel(self) -> str:
-        return f"{self._assunto} {self._conteudo}".strip()
-
-    def __str__(self) -> str:
-        return f"[e-mail] #{self._id} de {self._remetente} | Assunto: {self._assunto or '(sem assunto)'}"
+        """Junta o assunto e o corpo, pois spam também aparece no assunto."""
+        if self._assunto:
+            return f"{self._assunto}\n{self._conteudo}"
+        return self._conteudo
 
     def para_dict(self) -> dict[str, Any]:
         dados = super().para_dict()
@@ -252,35 +225,44 @@ class Email(Mensagem):
         dados["anexos"] = list(self._anexos)
         return dados
 
+    @classmethod
+    def de_dict(cls, dados: dict[str, Any]) -> "Email":
+        campos = Mensagem._campos_comuns(dados)
+        return cls(
+            assunto=dados.get("assunto", ""),
+            anexos=dados.get("anexos"),
+            **campos,
+        )
+
 
 class SMS(Mensagem):
-    """SMS: o remetente é um número de telefone."""
+    """Mensagem de texto de celular.
 
-    LIMITE_CARACTERES = 1600
+    O remetente pode ser um número ou um código curto/nome (ex.: "BANCO").
+    Se 'numero' não for informado, usa-se o próprio remetente.
+    """
+
+    _PADRAO_NUMERO = re.compile(r"^\+?\d[\d\s().-]{3,19}$")
 
     def __init__(
         self,
         remetente: str,
         conteudo: str,
-        *,
+        numero: str | None = None,
         recebida_em: datetime | None = None,
-        id_: int | None = None,
+        id_: str | None = None,
     ) -> None:
-        if isinstance(conteudo, str) and len(conteudo) > self.LIMITE_CARACTERES:
-            raise ErroValidacao(f"SMS excede {self.LIMITE_CARACTERES} caracteres")
-        super().__init__(remetente, conteudo, recebida_em=recebida_em, id_=id_)
-
-    @classmethod
-    def _validar_remetente(cls, valor: str) -> str:
-        numero = super()._validar_remetente(valor)
-        if not _RE_TELEFONE.match(numero):
-            raise ErroValidacao(f"número de telefone inválido: {numero!r}")
-        return numero
+        if numero is not None:
+            if not isinstance(numero, str) or not self._PADRAO_NUMERO.match(numero.strip()):
+                raise ErroValidacao(f"Número de telefone inválido: {numero!r}.")
+            numero = numero.strip()
+        super().__init__(remetente, conteudo, recebida_em, id_)
+        self._numero = numero if numero is not None else self._remetente
 
     @property
     def numero(self) -> str:
-        """Número de telefone do remetente."""
-        return self._remetente
+        """Número (ou código) de origem do SMS."""
+        return self._numero
 
     def canal(self) -> Canal:
         return Canal.SMS
@@ -288,34 +270,45 @@ class SMS(Mensagem):
     def texto_analisavel(self) -> str:
         return self._conteudo
 
-    def __str__(self) -> str:
-        return f"[SMS] #{self._id} de {self._remetente}: {self._resumo(50)}"
+    def para_dict(self) -> dict[str, Any]:
+        dados = super().para_dict()
+        dados["numero"] = self._numero
+        return dados
+
+    @classmethod
+    def de_dict(cls, dados: dict[str, Any]) -> "SMS":
+        campos = Mensagem._campos_comuns(dados)
+        return cls(numero=dados.get("numero"), **campos)
 
 
 class Comentario(Mensagem):
-    """Comentário em rede social ou plataforma de vídeo; o remetente é o autor."""
+    """Comentário em rede social ou site, com plataforma e autor."""
 
     def __init__(
         self,
         remetente: str,
         conteudo: str,
-        *,
-        plataforma: str = "desconhecida",
+        plataforma: str,
+        autor: str | None = None,
         recebida_em: datetime | None = None,
-        id_: int | None = None,
+        id_: str | None = None,
     ) -> None:
-        self._plataforma = exigir_texto(plataforma, "plataforma")
-        super().__init__(remetente, conteudo, recebida_em=recebida_em, id_=id_)
+        plataforma = _texto_obrigatorio(plataforma, "plataforma")
+        if autor is not None:
+            autor = _texto_obrigatorio(autor, "autor")
+        super().__init__(remetente, conteudo, recebida_em, id_)
+        self._plataforma = plataforma
+        self._autor = autor if autor is not None else self._remetente
 
     @property
     def plataforma(self) -> str:
-        """Onde o comentário foi publicado."""
+        """Onde o comentário foi publicado (ex.: Instagram, YouTube)."""
         return self._plataforma
 
     @property
     def autor(self) -> str:
-        """Nome de usuário de quem comentou."""
-        return self._remetente
+        """Nome de exibição do autor (padrão: o próprio remetente)."""
+        return self._autor
 
     def canal(self) -> Canal:
         return Canal.COMENTARIO
@@ -323,10 +316,24 @@ class Comentario(Mensagem):
     def texto_analisavel(self) -> str:
         return self._conteudo
 
-    def __str__(self) -> str:
-        return f"[comentário/{self._plataforma}] #{self._id} de @{self._remetente}: {self._resumo(50)}"
-
     def para_dict(self) -> dict[str, Any]:
         dados = super().para_dict()
         dados["plataforma"] = self._plataforma
+        dados["autor"] = self._autor
         return dados
+
+    @classmethod
+    def de_dict(cls, dados: dict[str, Any]) -> "Comentario":
+        campos = Mensagem._campos_comuns(dados)
+        return cls(
+            plataforma=_obrigatorio(dados, "plataforma"),
+            autor=dados.get("autor"),
+            **campos,
+        )
+
+
+_CLASSE_DO_CANAL: dict[Canal, type[Mensagem]] = {
+    Canal.EMAIL: Email,
+    Canal.SMS: SMS,
+    Canal.COMENTARIO: Comentario,
+}
