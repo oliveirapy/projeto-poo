@@ -1,0 +1,278 @@
+{
+  "versao": 1,
+  "mensagens": [
+    {
+      "id": "msg-001",
+      "canal": "email",
+      "remetente": "premio@sorteio-vip.com",
+      "conteudo": "PARABÉNS! Você foi sorteado e ganhou um prêmio de R$ 5.000. Clique aqui para resgatar agora: http://bit.ly/premio-vip antes que expire.",
+      "recebida_em": "2026-11-02T09:07:00",
+      "assunto": "URGENTE: você ganhou um prêmio!",
+      "anexos": []
+    },
+    {
+      "id": "msg-002",
+      "canal": "email",
+      "remetente": "promo@ofertas-hoje.net",
+      "conteudo": "Ganhe renda extra trabalhando em casa, lucro garantido já na primeira semana. Cadastre-se grátis em http://192.168.45.10/cadastro",
+      "recebida_em": "2026-11-03T10:14:00",
+      "assunto": "Renda extra garantida",
+      "anexos": []
+    },
+    {
+      "id": "msg-003",
+      "canal": "email",
+      "remetente": "atendimento@banco-seguro-app.com",
+      "conteudo": "Atualize seus dados bancários e confirme sua senha em www.banco-seguro-app.com/validar para evitar o bloqueio da conta. Urgente.",
+      "recebida_em": "2026-11-04T11:21:00",
+      "assunto": "Sua conta será bloqueada",
+      "anexos": []
+    },
+    {
+      "id": "msg-004",
+      "canal": "email",
+      "remetente": "credito@facil-agora.biz",
+      "conteudo": "Seu empréstimo foi pré-aprovado! Dinheiro imediato na conta, sem consulta ao SPC. Clique aqui: https://tinyurl.com/emprestimo-ja",
+      "recebida_em": "2026-11-05T12:28:00",
+      "assunto": "Empréstimo aprovado sem consulta",
+      "anexos": []
+    },
+    {
+      "id": "msg-005",
+      "canal": "sms",
+      "remetente": "+55 11 90000-0000",
+      "conteudo": "GANHE UM CELULAR NOVO! Responda SIM e resgate seu prêmio GRÁTIS agora mesmo!!!",
+      "recebida_em": "2026-11-06T13:35:00",
+      "numero": "+55 11 90000-0000"
+    },
+    {
+      "id": "msg-006",
+      "canal": "sms",
+      "remetente": "+55 21 98888-1212",
+      "conteudo": "Seu pacote está retido. Pague a taxa de liberação em http://correios-entrega.top/taxa para receber hoje.",
+      "recebida_em": "2026-11-07T14:42:00",
+      "numero": "+55 21 98888-1212"
+    },
+    {
+      "id": "msg-007",
+      "canal": "sms",
+      "remetente": "+55 31 97777-3434",
+      "conteudo": "URGENTE: seu pix foi bloqueado. Acesse https://bit.ly/regularizar-pix para regularizar.",
+      "recebida_em": "2026-11-08T15:49:00",
+      "numero": "+55 31 97777-3434"
+    },
+    {
+      "id": "msg-008",
+      "canal": "sms",
+      "remetente": "+55 62 96666-5656",
+      "conteudo": "Empréstimo liberado! Crédito pré aprovado, clique aqui e resgate seu dinheiro: http://cutt.ly/credito",
+      "recebida_em": "2026-11-09T16:56:00",
+      "numero": "+55 62 96666-5656"
+    },
+    {
+      "id": "msg-009",
+      "canal": "comentario",
+      "remetente": "@ganhe_seguidores_br",
+      "conteudo": "Ganhe seguidores e curtidas grátis! Clique aqui no link da bio e resgate seu pacote agora.",
+      "recebida_em": "2026-11-10T17:03:00",
+      "plataforma": "Instagram",
+      "autor": "@ganhe_seguidores_br"
+    },
+    {
+      "id": "msg-010",
+      "canal": "comentario",
+      "remetente": "@renda_extra_facil",
+      "conteudo": "Renda extra de R$ 300 por dia, lucro garantido! Chama no meu perfil que eu explico https://bit.ly/rendaextra",
+      "recebida_em": "2026-11-11T08:10:00",
+      "plataforma": "YouTube",
+      "autor": "@renda_extra_facil"
+    },
+    {
+      "id": "msg-011",
+      "canal": "email",
+      "remetente": "professor.marcio@ufcat.edu.br",
+      "conteudo": "Boa tarde, confirmo a reunião do grupo amanhã às dez na sala dois. Por favor, tragam o relatório parcial.",
+      "recebida_em": "2026-11-12T09:17:00",
+      "assunto": "Reunião do grupo",
+      "anexos": []
+    },
+    {
+      "id": "msg-012",
+      "canal": "email",
+      "remetente": "ana.souza@gmail.com",
+      "conteudo": "Oi, segue o documento revisado para sua análise. Qualquer dúvida me avise.",
+      "recebida_em": "2026-11-13T10:24:00",
+      "assunto": "Documento revisado",
+      "anexos": [
+        "revisao_v2.pdf"
+      ]
+    },
+    {
+      "id": "msg-013",
+      "canal": "email",
+      "remetente": "secretaria@ufcat.edu.br",
+      "conteudo": "Sua inscrição foi confirmada pelo sistema da universidade. O comprovante está disponível no portal do aluno.",
+      "recebida_em": "2026-11-14T11:31:00",
+      "assunto": "Inscrição confirmada",
+      "anexos": []
+    },
+    {
+      "id": "msg-014",
+      "canal": "email",
+      "remetente": "lucas.ferreira@outlook.com",
+      "conteudo": "As fotos do evento estão no álbum compartilhado. Obrigado pela ajuda com a organização!",
+      "recebida_em": "2026-11-15T12:38:00",
+      "assunto": "Fotos do evento",
+      "anexos": []
+    },
+    {
+      "id": "msg-015",
+      "canal": "email",
+      "remetente": "rh@empresa-exemplo.com.br",
+      "conteudo": "Segue a pauta para discutirmos na próxima reunião de planejamento. Conto com a presença de todos.",
+      "recebida_em": "2026-11-16T13:45:00",
+      "assunto": "Pauta da próxima reunião",
+      "anexos": [
+        "pauta.docx"
+      ]
+    },
+    {
+      "id": "msg-016",
+      "canal": "email",
+      "remetente": "mae@familia.com",
+      "conteudo": "Oi filho, domingo vamos almoçar aqui em casa. Chego do mercado por volta das onze.",
+      "recebida_em": "2026-11-17T14:52:00",
+      "assunto": "Domingo",
+      "anexos": []
+    },
+    {
+      "id": "msg-017",
+      "canal": "sms",
+      "remetente": "+55 62 99123-4567",
+      "conteudo": "Oi mãe, chego em casa por volta das sete. Pode deixar o jantar que eu esquento.",
+      "recebida_em": "2026-11-18T15:59:00",
+      "numero": "+55 62 99123-4567"
+    },
+    {
+      "id": "msg-018",
+      "canal": "sms",
+      "remetente": "+55 62 98111-2222",
+      "conteudo": "Bom dia, pode confirmar o horário da consulta de amanhã às nove?",
+      "recebida_em": "2026-11-19T16:06:00",
+      "numero": "+55 62 98111-2222"
+    },
+    {
+      "id": "msg-019",
+      "canal": "sms",
+      "remetente": "+55 64 99555-0000",
+      "conteudo": "Seu pedido foi enviado e chega na sexta feira. Acompanhe pelo aplicativo oficial da loja.",
+      "recebida_em": "2026-11-20T17:13:00",
+      "numero": "+55 64 99555-0000"
+    },
+    {
+      "id": "msg-020",
+      "canal": "sms",
+      "remetente": "+55 62 99777-8888",
+      "conteudo": "Vamos nos encontrar perto da biblioteca às duas da tarde?",
+      "recebida_em": "2026-11-21T08:20:00",
+      "numero": "+55 62 99777-8888"
+    },
+    {
+      "id": "msg-021",
+      "canal": "comentario",
+      "remetente": "@marina_estuda",
+      "conteudo": "Ótima explicação sobre herança em Python, ajudou muito com o trabalho da faculdade. Obrigada!",
+      "recebida_em": "2026-11-22T09:27:00",
+      "plataforma": "YouTube",
+      "autor": "@marina_estuda"
+    },
+    {
+      "id": "msg-022",
+      "canal": "comentario",
+      "remetente": "@joao_dev",
+      "conteudo": "Gostei muito do projeto, o código está bem organizado. Vou testar aqui na minha máquina.",
+      "recebida_em": "2026-11-23T10:34:00",
+      "plataforma": "Instagram",
+      "autor": "@joao_dev"
+    },
+    {
+      "id": "msg-023",
+      "canal": "comentario",
+      "remetente": "@carla.mendes",
+      "conteudo": "Alguém sabe se a aula de quinta continua no mesmo horário? Obrigada.",
+      "recebida_em": "2026-11-24T11:41:00",
+      "plataforma": "Facebook",
+      "autor": "@carla.mendes"
+    },
+    {
+      "id": "msg-024",
+      "canal": "email",
+      "remetente": "newsletter@loja-conhecida.com.br",
+      "conteudo": "Aproveite nossa promoção exclusiva com desconto especial em livros técnicos. Veja os detalhes no site oficial https://www.loja-conhecida.com.br/promocao",
+      "recebida_em": "2026-11-25T12:48:00",
+      "assunto": "Promoção de fim de semana",
+      "anexos": []
+    },
+    {
+      "id": "msg-025",
+      "canal": "email",
+      "remetente": "contato@banco-oficial.com.br",
+      "conteudo": "Sua fatura já está disponível no aplicativo. Para dúvidas, fale com a central pelo telefone impresso no cartão.",
+      "recebida_em": "2026-11-01T13:55:00",
+      "assunto": "Aviso importante sobre sua fatura",
+      "anexos": []
+    },
+    {
+      "id": "msg-026",
+      "canal": "email",
+      "remetente": "amigo.pedro@gmail.com",
+      "conteudo": "Cara, vi um site que dá prêmio por responder pesquisa, será que é golpe? Me diz o que acha antes de clicar: http://pesquisa-premiada.info",
+      "recebida_em": "2026-11-02T14:02:00",
+      "assunto": "Olha isso",
+      "anexos": []
+    },
+    {
+      "id": "msg-027",
+      "canal": "sms",
+      "remetente": "+55 62 99000-1111",
+      "conteudo": "URGENTE: reunião antecipada para as 8h, não se atrase! Sala 2.",
+      "recebida_em": "2026-11-03T15:09:00",
+      "numero": "+55 62 99000-1111"
+    },
+    {
+      "id": "msg-028",
+      "canal": "sms",
+      "remetente": "+55 11 94444-2020",
+      "conteudo": "Seu código de verificação é 482913. Não compartilhe com ninguém.",
+      "recebida_em": "2026-11-04T16:16:00",
+      "numero": "+55 11 94444-2020"
+    },
+    {
+      "id": "msg-029",
+      "canal": "comentario",
+      "remetente": "@loja_do_bairro",
+      "conteudo": "Promoção só hoje! Compre agora e ganhe frete grátis no site oficial da loja.",
+      "recebida_em": "2026-11-05T17:23:00",
+      "plataforma": "Instagram",
+      "autor": "@loja_do_bairro"
+    },
+    {
+      "id": "msg-030",
+      "canal": "comentario",
+      "remetente": "@vitor_investe",
+      "conteudo": "Esse método de investimento me deu lucro no último ano, mas lembrem que não existe lucro garantido.",
+      "recebida_em": "2026-11-06T08:30:00",
+      "plataforma": "YouTube",
+      "autor": "@vitor_investe"
+    },
+    {
+      "id": "msg-031",
+      "canal": "comentario",
+      "remetente": "@GRUPO_OFERTAS_TOP",
+      "conteudo": "PROMOÇÃO IMPERDÍVEL!!! COMPRE AGORA COM DESCONTO ESPECIAL SÓ ATÉ MEIA NOITE!!!",
+      "recebida_em": "2026-11-07T09:37:00",
+      "plataforma": "Facebook",
+      "autor": "@GRUPO_OFERTAS_TOP"
+    }
+  ]
+}
