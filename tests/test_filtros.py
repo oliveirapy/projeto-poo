@@ -135,6 +135,16 @@ class TestFiltroNaiveBayes(unittest.TestCase):
         with self.assertRaises(ErroFiltro):
             filtro.probabilidade_spam("ganhe um prêmio")
 
+    def test_treinamento_exige_exemplos_das_duas_classes(self) -> None:
+        filtro = FiltroNaiveBayes()
+        exemplos_so_de_spam = [
+            ("ganhe um prêmio", "spam"),
+            ("resgate sua oferta", "spam"),
+        ]
+
+        with self.assertRaises(ErroValidacao):
+            filtro.treinar(exemplos_so_de_spam)
+
 
 if __name__ == "__main__":
     unittest.main()
