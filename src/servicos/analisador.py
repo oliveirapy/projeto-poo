@@ -8,6 +8,7 @@ from typing import Iterable
 
 from src.dominio.filtro import Filtro
 from src.dominio.mensagem import Mensagem
+from src.dominio.observador import Observador
 from src.dominio.pontuacao import Pontuacao
 from src.dominio.veredito import Veredito
 from src.excecoes import ErroFiltro, ErroValidacao
@@ -42,6 +43,7 @@ class Analisador:
         self._erros: list[str] = []
         self._avaliacoes = 0
         self._tempo_ultimo_lote = 0.0
+        self._observadores: list[Observador] = []
 
     # Configuração ------------------------------------------------------------------
     @property
@@ -76,6 +78,29 @@ class Analisador:
                 self._filtros.remove(filtro)
                 return
         raise ErroFiltro(f"filtro {nome!r} não encontrado")
+
+    def adicionar_observador(self, observador: Observador) -> None:
+        """Registra um observador que receberá cada veredito calculado."""
+        if not isinstance(observador, Observador):
+            raise ErroValidacao(
+                f"esperado Observador, recebido {type(observador).__name__}"
+            )
+        with self._trava:
+            if observador not in self._observadores:
+                self._observadores.append(observador)
+
+    def remover_observador(self, observador: Observador) -> None:
+        """Remove um observador registrado; não faz nada se ele não estiver na lista."""
+        with self._trava:
+            if observador in self._observadores:
+                self._observadores.remove(observador)
+
+    def _notificar_observadores(self, veredito: Veredito, mensagem: Mensagem) -> None:
+        """Notifica uma cópia da lista para não manter o Lock durante callbacks."""
+        with self._trava:
+            observadores = tuple(self._observadores)
+        for observador in observadores:
+            observador.atualizar(veredito, mensagem)
 
     # Falhas e métricas ----------------------------------------------------------------
     @property
@@ -137,7 +162,9 @@ class Analisador:
             pontuacoes.append(pontuacao)
         if sucessos == 0:
             raise ErroFiltro(f"todos os filtros falharam na mensagem #{mensagem.id}") from ultima_falha
-        return Veredito(mensagem.id, pontuacoes, self._limiar_suspeita, self._limiar_spam)
+        veredito = Veredito(mensagem.id, pontuacoes, self._limiar_suspeita, self._limiar_spam)
+        self._notificar_observadores(veredito, mensagem)
+        return veredito
 
     def analisar_lote(self, mensagens: Iterable[Mensagem], n_threads: int = 4) -> list[Veredito]:
         """Analisa várias mensagens em paralelo, devolvendo os vereditos **na ordem de entrada**.

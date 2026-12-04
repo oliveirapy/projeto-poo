@@ -7,7 +7,7 @@ from typing import Any, Iterable
 from src.dominio.pontuacao import Pontuacao
 from src.dominio.serializavel import Serializavel
 from src.excecoes import ErroValidacao
-from src.utilitarios import exigir_inteiro, exigir_numero
+from src.utilitarios import exigir_inteiro, exigir_numero, exigir_texto
 
 
 class Classificacao(Enum):
@@ -31,12 +31,15 @@ class Veredito(Serializavel):
 
     def __init__(
         self,
-        mensagem_id: int,
+        mensagem_id: int | str,
         pontuacoes: Iterable[Pontuacao],
         limiar_suspeita: float = LIMIAR_SUSPEITA_PADRAO,
         limiar_spam: float = LIMIAR_SPAM_PADRAO,
     ) -> None:
-        self._mensagem_id = exigir_inteiro(mensagem_id, "id da mensagem", minimo=1)
+        if isinstance(mensagem_id, str):
+            self._mensagem_id = exigir_texto(mensagem_id, "id da mensagem")
+        else:
+            self._mensagem_id = exigir_inteiro(mensagem_id, "id da mensagem", minimo=1)
         itens = tuple(pontuacoes)
         for item in itens:
             if not isinstance(item, Pontuacao):
@@ -54,7 +57,7 @@ class Veredito(Serializavel):
         return suspeita, spam
 
     @property
-    def mensagem_id(self) -> int:
+    def mensagem_id(self) -> int | str:
         """Id da mensagem analisada."""
         return self._mensagem_id
 

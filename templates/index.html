@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpamScan — análise local</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('inicio') }}"><span class="brand-mark">S</span> SpamScan</a>
+    <span class="local-tag"><span></span> Processamento local</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">ANÁLISE DE MENSAGENS</p>
+        <h1>Encontre sinais de spam.</h1>
+        <p class="intro">Veja o resultado de cada filtro e entenda o que influenciou a classificação.</p>
+      </div>
+      <div class="hero-icon" aria-hidden="true">✳</div>
+    </section>
+
+    {% with mensagens_flash = get_flashed_messages(with_categories=true) %}
+      {% if mensagens_flash %}
+        <div class="flash-list">
+          {% for categoria, mensagem_flash in mensagens_flash %}
+            <div class="flash {{ categoria }}">{{ mensagem_flash }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <section class="stats-grid" aria-label="Resumo das análises">
+      <article class="stat-card"><span class="stat-label">Mensagens analisadas</span><strong>{{ estatisticas.total }}</strong></article>
+      <article class="stat-card"><span class="stat-label">Classificadas como spam</span><strong>{{ "%.1f"|format(estatisticas.percentual_spam) }}<small>%</small></strong></article>
+      <article class="stat-card"><span class="stat-label">Pontuação média</span><strong>{{ "%.2f"|format(estatisticas.media) }}</strong></article>
+      <article class="stat-card"><span class="stat-label">Mensagens na caixa</span><strong>{{ mensagens|length }}</strong></article>
+    </section>
+
+    <section class="toolbar" aria-label="Ações da caixa">
+      <form action="{{ url_for('carregar_exemplos') }}" method="post">
+        <button class="button button-light" type="submit">Carregar exemplos</button>
+      </form>
+      <form action="{{ url_for('analisar_todas') }}" method="post">
+        <button class="button button-primary" type="submit">Analisar a caixa</button>
+      </form>
+      <form action="{{ url_for('salvar') }}" method="post">
+        <button class="button button-light" type="submit">Salvar resultados</button>
+      </form>
+    </section>
+
+    <section class="messages-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">CAIXA DE ENTRADA</p>
+          <h2>Mensagens</h2>
+        </div>
+        <span class="count-pill">{{ mensagens|length }} mensagens</span>
+      </div>
+
+      {% if mensagens %}
+        <div class="message-list">
+          {% for mensagem in mensagens %}
+            {% set veredito = vereditos.get(mensagem.id) %}
+            <article class="message-card">
+              <div class="message-main">
+                <div class="message-meta">
+                  <span class="channel">{{ mensagem.canal().value|capitalize }}</span>
+                  <span class="message-id">{{ mensagem.id }}</span>
+                </div>
+                <h3>{{ mensagem.remetente }}</h3>
+                {% if mensagem.canal().value == 'email' and mensagem.assunto %}
+                  <p class="subject">{{ mensagem.assunto }}</p>
+                {% endif %}
+                <p class="message-text">{{ mensagem.texto_analisavel() }}</p>
+              </div>
+
+              <div class="message-result">
+                {% if veredito %}
+                  {% set classe = veredito.classificacao.name.lower() %}
+                  <div class="result-heading">
+                    <span class="verdict {{ classe }}">{{ rotulos.get(veredito.classificacao.name, veredito.classificacao.name) }}</span>
+                    <span class="score">{{ "%.1f"|format(veredito.total) }} pts</span>
+                  </div>
+                  <ul class="reasons">
+                    {% for motivo in veredito.motivos() %}
+                      <li>{{ motivo }}</li>
+                    {% else %}
+                      <li>Nenhum filtro encontrou sinais de risco.</li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <span class="pending">Ainda não analisada</span>
+                {% endif %}
+                <form action="{{ url_for('analisar_uma', id_mensagem=mensagem.id) }}" method="post">
+                  <button class="button button-small" type="submit">Analisar mensagem</button>
+                </form>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">✉</div>
+          <h3>Nenhuma mensagem carregada</h3>
+          <p>Carregue os exemplos para começar a análise.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <footer>SpamScan · demonstração acadêmica · os dados ficam neste computador</footer>
+  </main>
+</body>
+</html>

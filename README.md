@@ -15,29 +15,61 @@ Todos os integrantes devem contribuir com código, commits e testes, e conseguir
 
 ## Estado atual
 
-Os filtros, o classificador Naive Bayes, os dados de treinamento e os cinco casos de teste disponíveis estão prontos. O repositório está na etapa de integração da equipe; a interface principal será executada pelo `main.py` quando esse arquivo e os módulos compartilhados estiverem no projeto.
+O projeto tem um menu de terminal em `main.py` e uma interface web local em `web_app.py`. A interface web usa os mesmos filtros, analisador, estatísticas e persistência do programa.
 
 ## Requisitos
 
 - Python 3.10 ou superior.
-- A implementação usa a biblioteca padrão do Python, sem frameworks de Machine Learning.
-- A aplicação final deverá iniciar por um único comando, planejado como `python main.py`, e apresentar um menu de terminal.
+- Flask para iniciar a interface web local. Não são usados frameworks de Machine Learning.
+- `pytest` é usado para executar os testes automatizados.
 
-## Como executar
+## Instalação e execução
 
-Quando o menu principal estiver integrado, inicie a aplicação na raiz do repositório com:
+É necessário ter Python 3.10 ou superior instalado. Abra o terminal na pasta do
+projeto e instale as dependências listadas em `requirements.txt` (Flask para a
+interface web e pytest para os testes). No Windows PowerShell:
 
-```bash
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Se o PowerShell bloquear a ativação do ambiente virtual, também é possível
+instalar usando `py -m pip install -r requirements.txt` sem ativá-lo.
+
+### Interface web local
+
+Com o ambiente ativado, inicie o servidor:
+
+```powershell
+python web_app.py
+```
+
+Abra `http://127.0.0.1:5000` no navegador. A interface permite carregar as
+mensagens de exemplo, analisar uma mensagem ou a caixa toda, consultar as
+estatísticas e salvar a caixa e os resultados. O servidor fica disponível
+enquanto o terminal estiver aberto; pressione `Ctrl+C` para encerrá-lo. Cada
+computador que usar o sistema deve instalar as dependências e iniciar seu
+próprio servidor local.
+
+### Menu de terminal
+
+Para usar o programa sem a interface web:
+
+```powershell
 python main.py
 ```
 
-Enquanto a integração não termina, os testes que já estão disponíveis podem ser executados com:
+### Testes automatizados
 
-```bash
-python -m unittest discover -s tests -v
+Para executar a suíte de testes:
+
+```powershell
+python -m pytest tests/ -v
 ```
 
-Os cinco casos cobrem os filtros de regra, validação do peso, treinamento do Naive Bayes com o CSV e tentativa de uso do modelo sem treinamento. A entrega parcial da Semana 3 exige pelo menos seis testes da equipe passando; a especificação final exige no mínimo doze, incluindo casos de exceção e concorrência determinística.
+Os testes cobrem filtros, treinamento, persistência, exceções, concorrência e estatísticas.
 
 ## Exemplo previsto de uso
 
@@ -59,8 +91,12 @@ O exemplo é ilustrativo; o menu ainda não foi integrado.
 src/dominio/       entidades, filtros, pontuações e vereditos
 src/servicos/      análise, Naive Bayes, estatísticas e registro
 src/persistencia/  leitura e gravação de dados JSON
+templates/         página HTML da interface web
+static/            estilos da interface web
 data/              treino do Naive Bayes e mensagens de exemplo
 tests/             testes automatizados
+main.py            menu de terminal
+web_app.py         servidor web local
 ```
 
 ## Mapa dos conceitos da disciplina

@@ -1,0 +1,9 @@
+# Python e ambientes virtuais
+__pycache__/
+*.py[cod]
+.venv/
+
+# Arquivos gerados durante o uso local
+data/analises.log
+data/caixa_salva.json
+data/vereditos.json

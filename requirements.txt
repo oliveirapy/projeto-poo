@@ -1,3 +1,4 @@
 # O programa usa apenas a biblioteca padrão do Python (3.10 ou superior).
-# pytest é necessário somente para rodar os testes.
+# Flask executa a interface web local; pytest roda a suíte de testes.
+Flask>=3.0,<4.0
 pytest>=7.0

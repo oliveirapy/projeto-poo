@@ -35,6 +35,10 @@ ARQUIVO_LOG = RAIZ / "data" / "analises.log"
 REMETENTES_BLOQUEADOS = {"premio@sorteio-vip.com", "promo@ofertas-hoje.net"}
 THREADS_DO_LOTE = 4
 TAMANHO_PREVIA = 60
+# Os pesos dos filtros somam no máximo 16 pontos; os limites padrão de
+# Veredito (30/60) ficavam acima do alcance do analisador e nunca davam spam.
+LIMIAR_SUSPEITA = 5.0
+LIMIAR_SPAM = 10.0
 
 
 def montar_analisador() -> Analisador:
@@ -42,7 +46,10 @@ def montar_analisador() -> Analisador:
     bayes = FiltroNaiveBayes()
     bayes.treinar_csv(ARQUIVO_TREINO)
 
-    analisador = Analisador()
+    analisador = Analisador(
+        limiar_suspeita=LIMIAR_SUSPEITA,
+        limiar_spam=LIMIAR_SPAM,
+    )
     for filtro in (
         FiltroPalavrasChave(),
         FiltroLinksSuspeitos(),
