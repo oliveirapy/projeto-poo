@@ -1,120 +1,165 @@
 # SpamScan
 
-Projeto de Programação Orientada a Objetos em Python para analisar mensagens de e-mail, SMS e comentários. Cada filtro procura um sinal de risco e atribui uma pontuação com uma justificativa. O analisador reúne as pontuações e produz um veredito: legítima, suspeita ou spam. O projeto também prevê análise de várias mensagens, estatísticas e persistência dos dados.
+Analisador de mensagens suspeitas (e-mail, SMS e comentários) escrito em Python, feito para a disciplina de **Programação Orientada a Objetos**.
 
-## Equipe e divisão de tarefas
+Cada mensagem passa por um conjunto de filtros independentes. Cada filtro devolve uma **pontuação** e um **motivo** em texto. O analisador soma as pontuações e emite um **veredito**: `LEGÍTIMA`, `SUSPEITA` ou `SPAM`, sempre mostrando por que chegou a essa conclusão.
 
-| Integrante | Responsabilidade | Principais entregas |
-|---|---|---|
-| Natan Rodrigues Cotinguiba Araújo | Filtros e IA | `src/dominio/filtro.py`, `src/servicos/filtro_bayes.py`, `data/treino.csv` e testes dos filtros/IA |
-| Gustavo Alves de Oliveira | Coordenação, análise e threads | `Pontuacao`, `Veredito`, `Classificacao`, `Analisador` e `Cronometro`; integração e coordenação |
-| Lorenzo Castro Sales | Mensagens, exceções e UML | `src/excecoes.py`, `Serializavel`, `Mensagem` e subclasses, `CaixaDeEntrada` e diagramas UML |
-| Miguel Cruzeiro Pinheiro | Persistência, estatísticas e interface | `RepositorioJSON`, `Estatisticas`, `RegistroDeAnalise`, `Menu`, `main.py`, exemplos e atualização deste README |
+O projeto tem duas interfaces sobre o mesmo núcleo: um **menu de terminal** e uma **interface web local** (Flask).
 
-Todos os integrantes devem contribuir com código, commits e testes, e conseguir explicar a própria parte na arguição individual.
+> **Aviso:** o classificador Naive Bayes é treinado com apenas 40 frases didáticas. Este é um projeto acadêmico e não deve ser usado como antispam real.
 
-## Estado atual
+## Funcionalidades
 
-O projeto tem um menu de terminal em `main.py` e uma interface web local em `web_app.py`. A interface web usa os mesmos filtros, analisador, estatísticas e persistência do programa.
+- Três tipos de mensagem: `Email`, `SMS` e `Comentario`.
+- Cinco filtros: palavras-chave, links suspeitos, excesso de maiúsculas, remetente bloqueado e Naive Bayes.
+- Veredito explicável, com a lista de motivos de cada filtro acionado.
+- Análise de uma mensagem ou da caixa inteira, em paralelo com múltiplas threads.
+- Estatísticas acumuladas: percentual de spam, pontuação média, contagem por canal e filtros mais acionados.
+- Persistência em JSON (caixa de entrada e vereditos) e log de análises em arquivo.
+- Interface web local e menu de terminal.
 
 ## Requisitos
 
-- Python 3.10 ou superior.
-- Flask para iniciar a interface web local. Não são usados frameworks de Machine Learning.
-- `pytest` é usado para executar os testes automatizados.
+- Python 3.10 ou superior
+- Flask (interface web)
+- pytest (testes)
 
-## Instalação e execução
+Não há dependências de Machine Learning: o Naive Bayes é implementado do zero, com a biblioteca padrão.
 
-É necessário ter Python 3.10 ou superior instalado. Abra o terminal na pasta do
-projeto e instale as dependências listadas em `requirements.txt` (Flask para a
-interface web e pytest para os testes). No Windows PowerShell:
+## Instalação
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+```bash
+git clone <url-do-repositorio>
+cd projeto-poo
+
+python -m venv .venv
+source .venv/bin/activate        # Linux/macOS
+# .\.venv\Scripts\Activate.ps1   # Windows PowerShell
+
+pip install -r requirements.txt
 ```
 
-Se o PowerShell bloquear a ativação do ambiente virtual, também é possível
-instalar usando `py -m pip install -r requirements.txt` sem ativá-lo.
+## Como executar
 
-### Interface web local
+### Interface web
 
-Com o ambiente ativado, inicie o servidor:
-
-```powershell
+```bash
 python web_app.py
 ```
 
-Abra `http://127.0.0.1:5000` no navegador. A interface permite carregar as
-mensagens de exemplo, analisar uma mensagem ou a caixa toda, consultar as
-estatísticas e salvar a caixa e os resultados. O servidor fica disponível
-enquanto o terminal estiver aberto; pressione `Ctrl+C` para encerrá-lo. Cada
-computador que usar o sistema deve instalar as dependências e iniciar seu
-próprio servidor local.
+Abra <http://127.0.0.1:5000> no navegador. Na página é possível carregar as mensagens de exemplo, analisar uma mensagem ou a caixa toda, consultar as estatísticas e salvar os resultados na pasta `data/`. O servidor escuta apenas em `127.0.0.1`, ou seja, só é acessível no próprio computador. Use `Ctrl+C` para encerrar.
 
 ### Menu de terminal
 
-Para usar o programa sem a interface web:
-
-```powershell
+```bash
 python main.py
 ```
 
-### Testes automatizados
-
-Para executar a suíte de testes:
-
-```powershell
-python -m pytest tests/ -v
+```text
+1) Carregar mensagens de exemplo
+2) Listar mensagens
+3) Analisar uma mensagem
+4) Analisar a caixa inteira
+5) Mostrar estatísticas
+6) Salvar caixa e vereditos
+0) Sair
 ```
 
-Os testes cobrem filtros, treinamento, persistência, exceções, concorrência e estatísticas.
-
-## Exemplo previsto de uso
-
-O menu final deverá permitir listar mensagens, analisar uma mensagem ou uma caixa inteira, consultar estatísticas, salvar dados e sair. Uma análise apresentará o resultado e os motivos, por exemplo:
+Exemplo de resultado ao analisar uma mensagem:
 
 ```text
 Classificação: SPAM
-Pontuação total: 7.2
+Pontuação total: 12.2
 Motivos:
-- Palavras-chave: termos encontrados: ganhe, prêmio
-- Naive Bayes: probabilidade estimada de spam: 91%
+- Palavras-chave: termos encontrados: ...
+- Naive Bayes: probabilidade estimada de spam: ...
 ```
 
-O exemplo é ilustrativo; o menu ainda não foi integrado.
+### Testes
 
-## Estrutura do repositório
+```bash
+python -m pytest tests/ -v
+```
+
+## Como a classificação funciona
+
+Cada filtro tem um peso e contribui com até esse valor. A soma das pontuações é comparada com dois limiares:
+
+| Pontuação total | Classificação |
+|---|---|
+| abaixo de 5 | Legítima |
+| de 5 a menos de 10 | Suspeita |
+| 10 ou mais | Spam |
+
+Os limiares ficam em `main.py` (`LIMIAR_SUSPEITA` e `LIMIAR_SPAM`) e podem ser ajustados.
+
+| Filtro | O que procura | Peso padrão |
+|---|---|---|
+| `FiltroPalavrasChave` | Termos típicos de golpe ("prêmio", "ganhe", "renda extra"...) | 3,0 |
+| `FiltroLinksSuspeitos` | Encurtadores de URL e links duvidosos | 3,0 |
+| `FiltroExcessoMaiusculas` | Proporção alta de letras maiúsculas | 2,0 |
+| `FiltroRemetenteBloqueado` | Remetentes de uma lista de bloqueio | 4,0 |
+| `FiltroNaiveBayes` | Probabilidade de spam aprendida de `data/treino.csv` | 4,0 |
+
+O **Naive Bayes** é multinomial, com suavização de Laplace, e é treinado a cada inicialização a partir de `data/treino.csv` (40 exemplos em português, 20 por classe).
+
+## Arquitetura
 
 ```text
-src/dominio/       entidades, filtros, pontuações e vereditos
-src/servicos/      análise, Naive Bayes, estatísticas e registro
-src/persistencia/  leitura e gravação de dados JSON
-templates/         página HTML da interface web
-static/            estilos da interface web
-data/              treino do Naive Bayes e mensagens de exemplo
-tests/             testes automatizados
-main.py            menu de terminal
-web_app.py         servidor web local
+.
+├── main.py              # menu de terminal e montagem do analisador
+├── web_app.py           # interface web local (Flask)
+├── src/
+│   ├── excecoes.py      # ErroSpamScan, ErroValidacao, ErroFiltro, ErroPersistencia
+│   ├── utilitarios.py   # funções de validação
+│   ├── dominio/         # mensagens, caixa, filtros, pontuação, veredito, interfaces
+│   ├── servicos/        # analisador, Naive Bayes, estatísticas, registro, cronômetro
+│   └── persistencia/    # RepositorioJSON
+├── templates/           # página HTML da interface web
+├── static/              # CSS
+├── data/                # treino.csv e mensagens_exemplo.json
+└── tests/               # testes automatizados
 ```
 
-## Mapa dos conceitos da disciplina
+Fluxo básico:
 
-| Conteúdo | Aplicação no projeto | Situação |
-|---|---|---|
-| Classes e objetos | `Filtro`, `FiltroPorPadrao`, filtros concretos e `FiltroNaiveBayes` | Pronto |
-| Encapsulamento e `@property` | `_nome` e `_peso` em `Filtro`, acessados por propriedades | Implementado |
-| Herança e `super()` | `Filtro → FiltroPorPadrao → FiltroPalavrasChave/FiltroLinksSuspeitos`; filtros diretos de `Filtro` | Implementado |
-| Abstração | `Filtro` usa `ABC` e exige `calcular()` e `motivo()` abstratos | Implementado |
-| Polimorfismo e sobrescrita | Cada filtro implementa seu próprio cálculo e motivo; `avaliar()` mantém o contrato comum | Implementado |
-| Exceções próprias | `ErroSpamScan`, `ErroValidacao`, `ErroFiltro` e `ErroPersistencia` | Pendente de integração |
-| Métodos especiais | `__str__`, `__repr__`, `__eq__`, `__lt__`, `__len__` | Pendente nas classes de domínio |
-| Interface `Serializavel` | Mensagens, pontuações e vereditos | Pendente |
-| Gerenciadores de contexto | `RegistroDeAnalise`, `Cronometro` e `with open(...)` na persistência | Pendente |
-| Threads e sincronização | `Analisador.analisar_lote()` e `Lock` em estatísticas/registro | Pendente |
-| Persistência | `RepositorioJSON` para mensagens e vereditos | Pendente |
-| Testes | `tests/test_natan_filtros.py` e testes das demais áreas | 5 casos disponíveis; suíte completa da equipe em integração |
-| Componente de IA | Naive Bayes multinomial com suavização de Laplace, treinado por `data/treino.csv` | Pronto; integração ao fluxo principal pendente |
+```text
+Mensagem ──► Analisador ──► Filtro 1 ─┐
+                │           Filtro 2 ─┤──► Pontuações ──► Veredito
+                │           ...       ┘
+                └──► Observadores (Estatísticas, RegistroDeAnalise)
+```
 
-O arquivo `data/treino.csv` contém 40 exemplos em português, com 20 exemplos de cada classe. Como o conjunto é pequeno e didático, o classificador é uma demonstração acadêmica e não deve ser tratado como um filtro antispam de produção.
+## Conceitos de POO aplicados
+
+| Conceito | Onde aparece |
+|---|---|
+| Abstração | `Filtro`, `Serializavel` e `Observador` são classes abstratas (`ABC`) |
+| Herança e `super()` | `Filtro → FiltroPorPadrao → FiltroPalavrasChave / FiltroLinksSuspeitos`; `Mensagem → Email / SMS / Comentario` |
+| Polimorfismo | Cada filtro implementa seu próprio `calcular()` e `motivo()`; o `Analisador` trata todos igualmente |
+| Encapsulamento e `@property` | Atributos privados (`_nome`, `_peso`...) expostos por propriedades |
+| Composição | `Veredito` é composto por objetos `Pontuacao`; `CaixaDeEntrada` guarda `Mensagem` |
+| Exceções próprias | Hierarquia iniciada em `ErroSpamScan` |
+| Métodos especiais | `__str__`, `__repr__`, `__eq__`, `__len__`, `__iter__` e outros |
+| Interface `Serializavel` | `para_dict()` / `de_dict()` em mensagens, pontuações e vereditos |
+| Padrão Observer | `Analisador` avisa `Estatisticas` e `RegistroDeAnalise` a cada veredito |
+| Gerenciadores de contexto | `RegistroDeAnalise` e `Cronometro` usados com `with` |
+| Threads e sincronização | `Analisador.analisar_lote()` e `Lock` em estatísticas e registro |
+| Persistência | `RepositorioJSON`, com gravação segura (arquivo temporário) |
+
+## Arquivos gerados
+
+Ao usar o programa, são criados em `data/` (já ignorados pelo `.gitignore`):
+
+- `analises.log`: uma linha por análise realizada;
+- `caixa_salva.json`: caixa de entrada salva;
+- `vereditos.json`: vereditos salvos.
+
+## Equipe
+
+| Integrante | Responsabilidade |
+|---|---|
+| Natan Rodrigues Cotinguiba Araújo | Filtros e componente de IA (Naive Bayes) |
+| Gustavo Alves de Oliveira | Coordenação, análise e threads (`Pontuacao`, `Veredito`, `Analisador`, `Cronometro`) |
+| Lorenzo Castro Sales | Mensagens, exceções, `Serializavel`, caixa de entrada e UML |
+| Miguel Cruzeiro Pinheiro | Persistência, estatísticas, registro, interfaces e exemplos |
