@@ -60,6 +60,15 @@ class Estatisticas(Observador):
             self._por_canal[rotulo(canal)] += 1
             self._acionamentos.update(acionados)
 
+    def limpar(self) -> None:
+        """Zera todos os contadores (antes de reanalisar a caixa inteira)."""
+        with self._lock:
+            self._total = 0
+            self._soma_pontuacao = 0.0
+            self._por_classificacao.clear()
+            self._por_canal.clear()
+            self._acionamentos.clear()
+
     def atualizar(self, veredito: "Veredito", mensagem: "Mensagem") -> None:
         """Implementa Observador: registra o veredito com o canal da mensagem."""
         self.registrar(veredito, mensagem.canal())
