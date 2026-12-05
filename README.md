@@ -29,7 +29,7 @@ Não há dependências de Machine Learning: o Naive Bayes é implementado do zer
 ## Instalação
 
 ```bash
-git clone <url-do-repositorio>
+git clone <[url-do-repositorio](https://github.com/oliveirapy/projeto-poo.git)>
 cd projeto-poo
 
 python -m venv .venv
