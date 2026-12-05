@@ -5,6 +5,7 @@ Execução, na raiz do repositório::
     python main.py
 """
 
+import unicodedata
 from pathlib import Path
 from typing import Callable
 
@@ -15,7 +16,7 @@ from src.dominio.filtro import (
     FiltroPalavrasChave,
     FiltroRemetenteBloqueado,
 )
-from src.dominio.mensagem import Mensagem
+from src.dominio.mensagem import Canal, Mensagem
 from src.dominio.veredito import Veredito
 from src.excecoes import ErroSpamScan
 from src.persistencia.repositorio import RepositorioJSON
@@ -87,6 +88,11 @@ class Menu:
             "4": self._analisar_caixa,
             "5": self._mostrar_estatisticas,
             "6": self._salvar,
+            "7": self._buscar,
+            "8": self._listar_por_canal,
+            "9": self._remover_mensagem,
+            "10": self._remover_filtro,
+            "11": self._ajustar_limiares,
         }
 
     # ------------------------------------------------------------------
@@ -109,7 +115,7 @@ class Menu:
 
             acao = self._acoes.get(opcao)
             if acao is None:
-                self._saida(f"Opção inválida: {opcao!r}. Digite um número de 0 a 6.")
+                self._saida(f"Opção inválida: {opcao!r}. Digite um número de 0 a 11.")
                 continue
 
             try:
@@ -126,6 +132,11 @@ class Menu:
             "4) Analisar a caixa inteira\n"
             "5) Mostrar estatísticas\n"
             "6) Salvar caixa e vereditos\n"
+            "7) Buscar mensagens por termo\n"
+            "8) Listar mensagens de um canal\n"
+            "9) Remover uma mensagem da caixa\n"
+            "10) Remover um filtro do analisador\n"
+            "11) Ajustar limiares de classificação\n"
             "0) Sair"
         )
 
@@ -136,7 +147,10 @@ class Menu:
         """Carrega a caixa de entrada a partir dos dados de exemplo."""
         self._caixa = self._repositorio.carregar_caixa(ARQUIVO_EXEMPLOS)
         self._vereditos = []
-        self._saida(f"{len(self._caixa)} mensagens carregadas de {ARQUIVO_EXEMPLOS}.")
+        self._saida(
+            f"{len(self._caixa)} mensagens carregadas de {ARQUIVO_EXEMPLOS} "
+            f"(objetos Mensagem criados nesta execução: {Mensagem.total_criadas()})."
+        )
 
     def _listar_mensagens(self) -> None:
         """Lista as mensagens da caixa com número, id, canal e prévia."""
@@ -156,7 +170,7 @@ class Menu:
         veredito = self._analisador.analisar(mensagem)
         self._vereditos.append(veredito)
         self._saida(f"\nMensagem {mensagem.id} ({rotulo(mensagem.canal())}) "
-                    f"de {mensagem.remetente}")
+                    f"de {mensagem.remetente} — {mensagem.total_palavras()} palavras")
         self._exibir_veredito(veredito)
 
     def _analisar_caixa(self) -> None:
@@ -170,15 +184,25 @@ class Menu:
 
         for numero, (mensagem, veredito) in enumerate(zip(mensagens, vereditos), start=1):
             self._saida(
-                f"{numero:>3}. {mensagem.id:<8} {rotulo(veredito.classificacao):<9} "
+                f"{numero:>3}. {veredito.mensagem_id:<8} {rotulo(veredito.classificacao):<9} "
                 f"{float(veredito.total):5.2f}  {self._previa(mensagem)}"
             )
         self._saida(f"\n{len(vereditos)} mensagens analisadas "
-                    f"com {THREADS_DO_LOTE} threads.")
+                    f"com {THREADS_DO_LOTE} threads "
+                    f"em {self._analisador.tempo_ultimo_lote * 1000:.1f} ms.")
+        falhas = self._analisador.erros
+        if falhas:
+            self._saida(f"Atenção: {len(falhas)} falha(s) de filtro registrada(s); "
+                        f"a última foi: {falhas[-1]}")
 
     def _mostrar_estatisticas(self) -> None:
         """Mostra o resumo acumulado pelas estatísticas."""
         self._saida(self._estatisticas.resumo())
+        nomes = ", ".join(f.nome for f in self._analisador.filtros) or "nenhum"
+        self._saida(f"Filtros ativos: {nomes}")
+        self._saida(f"Limiares: suspeita a partir de {self._analisador.limiar_suspeita:g}, "
+                    f"spam a partir de {self._analisador.limiar_spam:g}")
+        self._saida(f"Avaliações de filtro realizadas: {self._analisador.total_avaliacoes}")
 
     def _salvar(self) -> None:
         """Grava a caixa e os vereditos mais recentes em arquivos JSON."""
@@ -192,9 +216,121 @@ class Menu:
         else:
             self._saida("Nenhum veredito para salvar ainda (analise uma mensagem antes).")
 
+    def _buscar(self) -> None:
+        """Procura um termo no remetente ou no texto das mensagens da caixa."""
+        if not self._caixa_tem_mensagens():
+            return
+        termo = self._ler("Termo de busca (remetente ou texto): ")
+        if termo is None:
+            return
+        encontradas = self._caixa.buscar(termo)
+        if not encontradas:
+            self._saida(f"Nenhuma mensagem contém {termo!r}.")
+            return
+        numeros = {m.id: n for n, m in enumerate(self._caixa, start=1)}
+        for mensagem in encontradas:
+            self._saida(self._linha_da_mensagem(numeros[mensagem.id], mensagem))
+        self._saida(f"{len(encontradas)} mensagem(ns) encontrada(s).")
+
+    def _listar_por_canal(self) -> None:
+        """Lista só as mensagens do canal escolhido (email, sms ou comentario)."""
+        if not self._caixa_tem_mensagens():
+            return
+        texto = self._ler("Canal (email, sms ou comentario): ")
+        if texto is None:
+            return
+        canais = {c.name.casefold(): c for c in Canal}
+        canal = canais.get(self._sem_acentos(texto).casefold())
+        if canal is None:
+            self._saida(f"Canal inválido: {texto!r}. Use email, sms ou comentario.")
+            return
+        numeros = {m.id: n for n, m in enumerate(self._caixa, start=1)}
+        mensagens = self._caixa.por_canal(canal)
+        for mensagem in mensagens:
+            self._saida(self._linha_da_mensagem(numeros[mensagem.id], mensagem))
+        self._saida(f"{len(mensagens)} mensagem(ns) do canal {rotulo(canal)}.")
+
+    def _remover_mensagem(self) -> None:
+        """Remove da caixa a mensagem escolhida (e o veredito dela, se houver)."""
+        if not self._caixa_tem_mensagens():
+            return
+        mensagem = self._escolher_mensagem()
+        if mensagem is None:
+            return
+        removida = self._caixa.remover(mensagem.id)
+        self._vereditos = [v for v in self._vereditos if v.mensagem_id != removida.id]
+        self._saida(f"Mensagem {removida.id} removida. Restam {len(self._caixa)} na caixa.")
+
+    def _remover_filtro(self) -> None:
+        """Tira um filtro do analisador (volta ao reiniciar o programa)."""
+        filtros = self._analisador.filtros
+        if not filtros:
+            self._saida("O analisador não tem filtros.")
+            return
+        for numero, filtro in enumerate(filtros, start=1):
+            self._saida(f"{numero:>3}. {filtro.nome} (peso {filtro.peso:g})")
+        texto = self._ler("Número ou nome do filtro a remover: ")
+        if texto is None:
+            return
+        if texto.isdigit() and 1 <= int(texto) <= len(filtros):
+            nome = filtros[int(texto) - 1].nome
+        else:
+            nome = texto
+        self._analisador.remover_filtro(nome)
+        restantes = len(self._analisador.filtros)
+        self._saida(f"Filtro {nome!r} removido. Restam {restantes} filtro(s).")
+        if restantes == 0:
+            self._saida("Sem filtros não é possível analisar; reinicie o programa para restaurar.")
+
+    def _ajustar_limiares(self) -> None:
+        """Altera os limiares de suspeita e de spam (Enter mantém o valor atual)."""
+        atual_suspeita = self._analisador.limiar_suspeita
+        atual_spam = self._analisador.limiar_spam
+        self._saida(f"Limiares atuais: suspeita >= {atual_suspeita:g}, spam >= {atual_spam:g}")
+        suspeita = self._ler_numero("Novo limiar de suspeita: ", atual_suspeita)
+        if suspeita is None:
+            return
+        spam = self._ler_numero("Novo limiar de spam: ", atual_spam)
+        if spam is None:
+            return
+        self._analisador.configurar_limiares(suspeita, spam)
+        self._saida(f"Limiares atualizados: suspeita >= {suspeita:g}, spam >= {spam:g}. "
+                    "Valem para as próximas análises.")
+
     # ------------------------------------------------------------------
     # Auxiliares
     # ------------------------------------------------------------------
+    def _ler(self, pergunta: str) -> str | None:
+        """Lê uma linha; devolve None se a entrada acabou ou veio vazia."""
+        try:
+            texto = self._entrada(pergunta).strip()
+        except EOFError:
+            return None
+        if not texto:
+            self._saida("Nenhum valor informado.")
+            return None
+        return texto
+
+    def _ler_numero(self, pergunta: str, padrao: float) -> float | None:
+        """Lê um número (aceita vírgula); Enter devolve ``padrao``; inválido devolve None."""
+        try:
+            texto = self._entrada(pergunta).strip()
+        except EOFError:
+            return None
+        if not texto:
+            return padrao
+        try:
+            return float(texto.replace(",", "."))
+        except ValueError:
+            self._saida(f"Número inválido: {texto!r}.")
+            return None
+
+    @staticmethod
+    def _sem_acentos(texto: str) -> str:
+        """Remove acentos para comparar o que o usuário digitou (comentário = comentario)."""
+        decomposto = unicodedata.normalize("NFD", texto)
+        return "".join(c for c in decomposto if unicodedata.category(c) != "Mn")
+
     def _caixa_tem_mensagens(self) -> bool:
         """Avisa o usuário quando a caixa está vazia."""
         if len(self._caixa) == 0:
@@ -266,7 +402,12 @@ def main() -> int:
             # Observer: o Analisador avisa estatísticas e registro a cada veredito.
             analisador.adicionar_observador(estatisticas)
             analisador.adicionar_observador(registro)
-            Menu(analisador, estatisticas, repositorio).executar()
+            try:
+                Menu(analisador, estatisticas, repositorio).executar()
+            finally:
+                # Desliga os observadores antes de o log fechar no fim do with.
+                analisador.remover_observador(registro)
+                analisador.remover_observador(estatisticas)
     except ErroSpamScan as erro:
         print(f"Não foi possível iniciar o SpamScan: {erro}")
         return 1
