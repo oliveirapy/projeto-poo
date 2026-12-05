@@ -83,6 +83,7 @@ def carregar_exemplos():
     try:
         estado.caixa = estado.repositorio.carregar_caixa(ARQUIVO_EXEMPLOS)
         estado.vereditos.clear()
+        estado.estatisticas.limpar()
         flash(f"{len(estado.caixa)} mensagens de exemplo carregadas.", "success")
     except ErroSpamScan as erro:
         flash(f"Não foi possível carregar os exemplos: {erro}", "error")
@@ -110,6 +111,7 @@ def analisar_todas():
         flash("A caixa está vazia.", "error")
         return redirect(url_for("inicio"))
     try:
+        estado.estatisticas.limpar()  # evita contar duas vezes mensagens já analisadas
         vereditos = estado.analisador.analisar_lote(mensagens, n_threads=4)
         estado.vereditos.update(
             (mensagem.id, veredito)
