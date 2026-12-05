@@ -29,7 +29,7 @@ Não há dependências de Machine Learning: o Naive Bayes é implementado do zer
 ## Instalação
 
 ```bash
-git clone git clone https://github.com/oliveirapy/projeto-poo.git
+git clone <[url-do-repositorio](https://github.com/oliveirapy/projeto-poo.git)>
 cd projeto-poo
 
 python -m venv .venv
@@ -47,7 +47,7 @@ pip install -r requirements.txt
 python web_app.py
 ```
 
-Abra <http://127.0.0.1:5000> no navegador. Na página é possível carregar as mensagens de exemplo, analisar uma mensagem ou a caixa toda, consultar as estatísticas e salvar os resultados na pasta `data/`. O servidor escuta apenas em `127.0.0.1`, ou seja, só é acessível no próprio computador. Use `Ctrl+C` para encerrar.
+Abra <http://127.0.0.1:5000> no navegador. Na página é possível carregar as mensagens de exemplo, analisar uma mensagem ou a caixa toda, buscar mensagens por termo e filtrar por canal, remover mensagens, remover filtros do analisador (e restaurá-los), ajustar os limiares de classificação, consultar as estatísticas e salvar os resultados na pasta `data/`. O servidor escuta apenas em `127.0.0.1`, ou seja, só é acessível no próprio computador. Use `Ctrl+C` para encerrar.
 
 ### Menu de terminal
 
@@ -62,6 +62,11 @@ python main.py
 4) Analisar a caixa inteira
 5) Mostrar estatísticas
 6) Salvar caixa e vereditos
+7) Buscar mensagens por termo
+8) Listar mensagens de um canal
+9) Remover uma mensagem da caixa
+10) Remover um filtro do analisador
+11) Ajustar limiares de classificação
 0) Sair
 ```
 

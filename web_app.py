@@ -7,10 +7,10 @@ http://127.0.0.1:5000 no navegador.
 import atexit
 from pathlib import Path
 
-from flask import Flask, flash, redirect, render_template, url_for
+from flask import Flask, flash, redirect, render_template, request, url_for
 
 from main import montar_analisador
-from src.dominio.caixa import CaixaDeEntrada
+from src.dominio.mensagem import Canal, Mensagem
 from src.excecoes import ErroSpamScan
 from src.persistencia.repositorio import RepositorioJSON
 from src.servicos.estatisticas import Estatisticas
@@ -43,11 +43,26 @@ class EstadoAplicacao:
         # O registro fica aberto durante a vida do servidor e fecha ao encerrar.
         self.registro = RegistroDeAnalise(ARQUIVO_LOG)
         self.registro.__enter__()
+        self._ligar_observadores()
+
+    def _ligar_observadores(self) -> None:
+        """Observer: o Analisador avisa estatísticas e registro a cada veredito."""
         self.analisador.adicionar_observador(self.estatisticas)
         self.analisador.adicionar_observador(self.registro)
 
+    def _desligar_observadores(self) -> None:
+        self.analisador.remover_observador(self.estatisticas)
+        self.analisador.remover_observador(self.registro)
+
+    def restaurar_analisador(self) -> None:
+        """Recria o analisador com todos os filtros e limiares padrão."""
+        self._desligar_observadores()
+        self.analisador = montar_analisador()
+        self._ligar_observadores()
+
     def fechar(self) -> None:
-        """Fecha o log ao parar o servidor."""
+        """Desliga os observadores e fecha o log ao parar o servidor."""
+        self._desligar_observadores()
         if self.registro.aberto:
             self.registro.__exit__(None, None, None)
 
@@ -58,9 +73,32 @@ estado = EstadoAplicacao()
 atexit.register(estado.fechar)
 
 
+def _filtrar_mensagens(termo: str, canal_texto: str) -> list[Mensagem]:
+    """Aplica a busca por termo (``buscar``) e o filtro de canal (``por_canal``)."""
+    mensagens = list(estado.caixa)
+    if termo:
+        mensagens = estado.caixa.buscar(termo)
+    if canal_texto:
+        ids_do_canal = {m.id for m in estado.caixa.por_canal(Canal(canal_texto))}
+        mensagens = [m for m in mensagens if m.id in ids_do_canal]
+    return mensagens
+
+
 @app.get("/")
 def inicio():
-    """Mostra mensagens, resultados recentes e estatísticas."""
+    """Mostra mensagens (com busca e filtro por canal), resultados e configuração."""
+    termo = request.args.get("q", "").strip()
+    canal_texto = request.args.get("canal", "").strip()
+    try:
+        mensagens = _filtrar_mensagens(termo, canal_texto)
+    except ValueError:  # valor de canal que não existe no enum Canal
+        flash(f"Canal inválido: {canal_texto!r}.", "error")
+        canal_texto = ""
+        mensagens = list(estado.caixa)
+    except ErroSpamScan as erro:
+        flash(f"Busca inválida: {erro}", "error")
+        mensagens = list(estado.caixa)
+
     total = estado.estatisticas.total()
     estatisticas = {
         "total": total,
@@ -68,11 +106,26 @@ def inicio():
         "media": estado.estatisticas.media_pontuacao(),
         "por_canal": estado.estatisticas.por_canal(),
     }
+    analisador = estado.analisador
+    configuracao = {
+        "filtros": analisador.filtros,
+        "limiar_suspeita": analisador.limiar_suspeita,
+        "limiar_spam": analisador.limiar_spam,
+        "avaliacoes": analisador.total_avaliacoes,
+        "tempo_lote_ms": analisador.tempo_ultimo_lote * 1000,
+        "falhas": analisador.erros,
+        "mensagens_criadas": Mensagem.total_criadas(),
+    }
     return render_template(
         "index.html",
-        mensagens=list(estado.caixa),
+        mensagens=mensagens,
+        total_caixa=len(estado.caixa),
         vereditos=estado.vereditos,
         estatisticas=estatisticas,
+        configuracao=configuracao,
+        canais=list(Canal),
+        termo=termo,
+        canal_atual=canal_texto,
         rotulos=ROTULOS_CLASSIFICACAO,
     )
 
@@ -113,13 +166,62 @@ def analisar_todas():
     try:
         estado.estatisticas.limpar()  # evita contar duas vezes mensagens já analisadas
         vereditos = estado.analisador.analisar_lote(mensagens, n_threads=4)
-        estado.vereditos.update(
-            (mensagem.id, veredito)
-            for mensagem, veredito in zip(mensagens, vereditos)
+        estado.vereditos.update((veredito.mensagem_id, veredito) for veredito in vereditos)
+        flash(
+            f"{len(vereditos)} mensagens analisadas em "
+            f"{estado.analisador.tempo_ultimo_lote * 1000:.1f} ms.",
+            "success",
         )
-        flash(f"{len(vereditos)} mensagens analisadas.", "success")
     except ErroSpamScan as erro:
         flash(f"Não foi possível analisar a caixa: {erro}", "error")
+    return redirect(url_for("inicio"))
+
+
+@app.post("/remover-mensagem/<id_mensagem>")
+def remover_mensagem(id_mensagem: str):
+    """Remove uma mensagem da caixa (e o veredito dela, se existir)."""
+    try:
+        removida = estado.caixa.remover(id_mensagem)
+        estado.vereditos.pop(removida.id, None)
+        flash(f"Mensagem {removida.id} removida da caixa.", "success")
+    except ErroSpamScan as erro:
+        flash(f"Não foi possível remover a mensagem: {erro}", "error")
+    return redirect(url_for("inicio"))
+
+
+@app.post("/remover-filtro")
+def remover_filtro():
+    """Tira um filtro do analisador (volta com «Restaurar filtros»)."""
+    nome = request.form.get("nome", "")
+    try:
+        estado.analisador.remover_filtro(nome)
+        flash(f"Filtro {nome!r} removido do analisador.", "success")
+    except ErroSpamScan as erro:
+        flash(f"Não foi possível remover o filtro: {erro}", "error")
+    return redirect(url_for("inicio"))
+
+
+@app.post("/limiares")
+def ajustar_limiares():
+    """Altera os limiares de suspeita e spam usados nas próximas análises."""
+    try:
+        suspeita = float(request.form.get("suspeita", "").replace(",", "."))
+        spam = float(request.form.get("spam", "").replace(",", "."))
+        estado.analisador.configurar_limiares(suspeita, spam)
+        flash(f"Limiares atualizados: suspeita a partir de {suspeita:g}, "
+              f"spam a partir de {spam:g}.", "success")
+    except ValueError:
+        flash("Informe números válidos para os dois limiares.", "error")
+    except ErroSpamScan as erro:
+        flash(f"Limiares inválidos: {erro}", "error")
+    return redirect(url_for("inicio"))
+
+
+@app.post("/restaurar-filtros")
+def restaurar_filtros():
+    """Volta o analisador ao estado inicial (todos os filtros e limiares padrão)."""
+    estado.restaurar_analisador()
+    flash("Analisador restaurado: todos os filtros e limiares padrão.", "success")
     return redirect(url_for("inicio"))
 
 
