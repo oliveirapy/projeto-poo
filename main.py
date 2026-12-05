@@ -164,6 +164,7 @@ class Menu:
         if not self._caixa_tem_mensagens():
             return
         mensagens = list(self._caixa)
+        self._estatisticas.limpar()  # as estatísticas passam a refletir esta análise completa
         vereditos = self._analisador.analisar_lote(mensagens, THREADS_DO_LOTE)
         self._vereditos = list(vereditos)
 
