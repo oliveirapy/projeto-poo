@@ -162,9 +162,7 @@ Ao usar o programa, são criados em `data/` (já ignorados pelo `.gitignore`):
 
 ## Equipe
 
-| Integrante | Responsabilidade |
-|---|---|
-| Natan Rodrigues Cotinguiba Araújo | Filtros e componente de IA (Naive Bayes) |
-| Gustavo Alves de Oliveira | Coordenação, análise e threads (`Pontuacao`, `Veredito`, `Analisador`, `Cronometro`) |
-| Lorenzo Castro Sales | Mensagens, exceções, `Serializavel`, caixa de entrada e UML |
-| Miguel Cruzeiro Pinheiro | Persistência, estatísticas, registro, interfaces e exemplos |
+1. **Filtros, componente de IA (Naive Bayes) e interfaces (menu e web).** (Natan Rodrigues Cotinguiba Araújo)
+2. **Coordenação, análise e threads (`Pontuacao`, `Veredito`, `Analisador`, `Cronometro`) e `main.py`.** (Gustavo Alves de Oliveira)
+3. **Mensagens, exceções, `Serializavel`, caixa de entrada e UML.** (Lorenzo Castro Sales)
+4. **Persistência, estatísticas, registro, exemplos e `main.py`.** (Miguel Cruzeiro Pinheiro)
