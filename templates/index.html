@@ -36,7 +36,7 @@
       <article class="stat-card"><span class="stat-label">Mensagens analisadas</span><strong>{{ estatisticas.total }}</strong></article>
       <article class="stat-card"><span class="stat-label">Classificadas como spam</span><strong>{{ "%.1f"|format(estatisticas.percentual_spam) }}<small>%</small></strong></article>
       <article class="stat-card"><span class="stat-label">Pontuação média</span><strong>{{ "%.2f"|format(estatisticas.media) }}</strong></article>
-      <article class="stat-card"><span class="stat-label">Mensagens na caixa</span><strong>{{ mensagens|length }}</strong></article>
+      <article class="stat-card"><span class="stat-label">Mensagens na caixa</span><strong>{{ total_caixa }}</strong></article>
     </section>
 
     <section class="toolbar" aria-label="Ações da caixa">
@@ -51,14 +51,74 @@
       </form>
     </section>
 
+    <section class="panel" aria-label="Configuração do analisador">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ANALISADOR</p>
+          <h2>Filtros e limiares</h2>
+        </div>
+        <form action="{{ url_for('restaurar_filtros') }}" method="post" class="inline-form">
+          <button class="button button-light" type="submit">Restaurar filtros</button>
+        </form>
+      </div>
+
+      {% if configuracao.filtros %}
+        <ul class="chip-list">
+          {% for filtro in configuracao.filtros %}
+            <li class="chip">
+              <span>{{ filtro.nome }} <small>peso {{ "%g"|format(filtro.peso) }}</small></span>
+              <form action="{{ url_for('remover_filtro') }}" method="post" class="inline-form">
+                <input type="hidden" name="nome" value="{{ filtro.nome }}">
+                <button class="chip-remove" type="submit" title="Remover filtro {{ filtro.nome }}" aria-label="Remover filtro {{ filtro.nome }}">×</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="note">Nenhum filtro ativo: não é possível analisar. Use «Restaurar filtros».</p>
+      {% endif %}
+
+      <form action="{{ url_for('ajustar_limiares') }}" method="post" class="form-row">
+        <label>Suspeita a partir de
+          <input type="number" name="suspeita" step="any" min="0" value="{{ '%g'|format(configuracao.limiar_suspeita) }}" required>
+        </label>
+        <label>Spam a partir de
+          <input type="number" name="spam" step="any" min="0" value="{{ '%g'|format(configuracao.limiar_spam) }}" required>
+        </label>
+        <button class="button button-light" type="submit">Aplicar limiares</button>
+      </form>
+
+      <p class="note">
+        {{ configuracao.avaliacoes }} avaliações de filtro realizadas ·
+        último lote: {{ "%.1f"|format(configuracao.tempo_lote_ms) }} ms ·
+        {{ configuracao.falhas|length }} falha(s) de filtro ·
+        {{ configuracao.mensagens_criadas }} mensagens criadas nesta execução
+      </p>
+      {% if configuracao.falhas %}
+        <p class="note note-error">Última falha: {{ configuracao.falhas[-1] }}</p>
+      {% endif %}
+    </section>
+
     <section class="messages-section">
       <div class="section-heading">
         <div>
           <p class="eyebrow">CAIXA DE ENTRADA</p>
           <h2>Mensagens</h2>
         </div>
-        <span class="count-pill">{{ mensagens|length }} mensagens</span>
+        <span class="count-pill">{% if mensagens|length != total_caixa %}{{ mensagens|length }} de {{ total_caixa }}{% else %}{{ total_caixa }}{% endif %} mensagens</span>
       </div>
+
+      <form action="{{ url_for('inicio') }}" method="get" class="form-row search-bar">
+        <input type="search" name="q" value="{{ termo }}" placeholder="Buscar no remetente ou no texto" aria-label="Buscar mensagens">
+        <select name="canal" aria-label="Filtrar por canal">
+          <option value="">Todos os canais</option>
+          {% for canal in canais %}
+            <option value="{{ canal.value }}" {% if canal.value == canal_atual %}selected{% endif %}>{{ canal.value|capitalize }}</option>
+          {% endfor %}
+        </select>
+        <button class="button button-primary" type="submit">Filtrar</button>
+        {% if termo or canal_atual %}<a class="button button-light link-button" href="{{ url_for('inicio') }}">Limpar</a>{% endif %}
+      </form>
 
       {% if mensagens %}
         <div class="message-list">
@@ -69,6 +129,7 @@
                 <div class="message-meta">
                   <span class="channel">{{ mensagem.canal().value|capitalize }}</span>
                   <span class="message-id">{{ mensagem.id }}</span>
+                  <span class="message-id">{{ mensagem.total_palavras() }} palavras</span>
                 </div>
                 <h3>{{ mensagem.remetente }}</h3>
                 {% if mensagem.canal().value == 'email' and mensagem.assunto %}
@@ -94,12 +155,23 @@
                 {% else %}
                   <span class="pending">Ainda não analisada</span>
                 {% endif %}
-                <form action="{{ url_for('analisar_uma', id_mensagem=mensagem.id) }}" method="post">
-                  <button class="button button-small" type="submit">Analisar mensagem</button>
-                </form>
+                <div class="card-actions">
+                  <form action="{{ url_for('analisar_uma', id_mensagem=mensagem.id) }}" method="post">
+                    <button class="button button-small" type="submit">Analisar mensagem</button>
+                  </form>
+                  <form action="{{ url_for('remover_mensagem', id_mensagem=mensagem.id) }}" method="post">
+                    <button class="button button-small button-danger" type="submit">Remover</button>
+                  </form>
+                </div>
               </div>
             </article>
           {% endfor %}
+        </div>
+      {% elif total_caixa %}
+        <div class="empty-state">
+          <div class="empty-icon">⌕</div>
+          <h3>Nenhuma mensagem encontrada</h3>
+          <p>Nenhuma mensagem combina com a busca. Use «Limpar» para ver todas.</p>
         </div>
       {% else %}
         <div class="empty-state">
