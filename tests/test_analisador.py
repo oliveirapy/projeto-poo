@@ -21,7 +21,7 @@ class FiltroFalso(Filtro):
 
     def calcular(self, mensagem: Mensagem) -> float:
         if self._atraso:
-            time.sleep(0.002 * (mensagem.id % 4))     # termina fora de ordem de propósito
+            time.sleep(0.002 * (sum(map(ord, mensagem.id)) % 4))     # termina fora de ordem de propósito
         return self._intensidade
 
     def motivo(self, mensagem: Mensagem) -> str:
@@ -44,7 +44,7 @@ class FiltroComErro(Filtro):
 
 
 def mensagens(n: int) -> list[Mensagem]:
-    return [Comentario(f"user{i}", f"mensagem número {i}") for i in range(n)]
+    return [Comentario(f"user{i}", f"mensagem número {i}", "YouTube") for i in range(n)]
 
 
 class TestPontuacaoEVeredito(unittest.TestCase):

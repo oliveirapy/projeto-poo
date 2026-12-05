@@ -97,3 +97,17 @@ def test_registrar_de_varias_threads_nao_perde_contagens() -> None:
         ("Palavras-chave", esperado),
     ]
     assert est.media_pontuacao() == pytest.approx(5.0)
+
+
+def test_limpar_zera_todos_os_contadores() -> None:
+    est = Estatisticas()
+    est.registrar(veredito_spam(), Canal.EMAIL)
+    est.registrar(veredito_legitimo(), Canal.SMS)
+
+    est.limpar()
+
+    assert est.total() == 0
+    assert est.percentual_spam() == 0.0
+    assert est.media_pontuacao() == 0.0
+    assert est.por_canal() == {}
+    assert est.filtros_mais_acionados() == []
