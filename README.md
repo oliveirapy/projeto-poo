@@ -135,22 +135,24 @@ Mensagem ──► Analisador ──► Filtro 1 ─┐
                 └──► Observadores (Estatísticas, RegistroDeAnalise)
 ```
 
-## Conceitos de POO aplicados
+## Conformidade com a especificação (Anexo B)
 
-| Conceito | Onde aparece |
-|---|---|
-| Abstração | `Filtro`, `Serializavel` e `Observador` são classes abstratas (`ABC`) |
-| Herança e `super()` | `Filtro → FiltroPorPadrao → FiltroPalavrasChave / FiltroLinksSuspeitos`; `Mensagem → Email / SMS / Comentario` |
-| Polimorfismo | Cada filtro implementa seu próprio `calcular()` e `motivo()`; o `Analisador` trata todos igualmente |
-| Encapsulamento e `@property` | Atributos privados (`_nome`, `_peso`...) expostos por propriedades |
-| Composição | `Veredito` é composto por objetos `Pontuacao`; `CaixaDeEntrada` guarda `Mensagem` |
-| Exceções próprias | Hierarquia iniciada em `ErroSpamScan` |
-| Métodos especiais | `__str__`, `__repr__`, `__eq__`, `__len__`, `__iter__` e outros |
-| Interface `Serializavel` | `para_dict()` / `de_dict()` em mensagens, pontuações e vereditos |
-| Padrão Observer | `Analisador` avisa `Estatisticas` e `RegistroDeAnalise` a cada veredito |
-| Gerenciadores de contexto | `RegistroDeAnalise` e `Cronometro` usados com `with` |
-| Threads e sincronização | `Analisador.analisar_lote()` e `Lock` em estatísticas e registro |
-| Persistência | `RepositorioJSON`, com gravação segura (arquivo temporário) |
+O arquivo [`docs/Anexo_B_Conformidade_SpamScan.pdf`](docs/Anexo_B_Conformidade_SpamScan.pdf)
+é a lista de verificação de conformidade do projeto. Ele aponta, para cada
+conteúdo exigido na disciplina, onde ele aparece no código (arquivo, classe e
+linha) e o seu estado. Todos os 15 itens estão atendidos:
+
+- classes de domínio, encapsulamento com `@property` e métodos especiais;
+- composição e agregação, herança com `super()` e polimorfismo;
+- classes abstratas e interfaces (`Serializavel` e `Observador`);
+- exceções próprias com `try/except/else/finally` e `raise ... from`;
+- gerenciadores de contexto (`RegistroDeAnalise` e `Cronometro`) usados com `with`;
+- threads com sincronização (`ThreadPoolExecutor` e `Lock`);
+- persistência em JSON/CSV com tratamento de erros;
+- testes automatizados (`python -m pytest tests/ -v`);
+- UML (`docs/SpamScan_UML.pdf`; o UML inicial e o final são iguais);
+- README com instruções de execução e declaração de uso de IA no relatório.
+
 
 ## Arquivos gerados
 
